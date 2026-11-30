@@ -1,13 +1,13 @@
 # YOLO-style One-Stage Object Detector — ResNet-50 + FPN trên COCO 2017
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue?logo=python)
-![PyTorch](https://img.shields.io/badge/PyTorch-CPU-EE4C2C?logo=pytorch)
+![PyTorch](https://img.shields.io/badge/PyTorch-CUDA%20%2F%20CPU-EE4C2C?logo=pytorch)
 ![Dataset](https://img.shields.io/badge/Dataset-COCO%202017-00BFFF)
-![Tests](https://img.shields.io/badge/Tests-55%2F55%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-56%2F56%20passed-brightgreen)
 
 ## Overview
 
-Bộ phát hiện đối tượng one-stage end-to-end theo phong cách YOLO: dùng **ResNet-50 (FrozenBN) + FPN** làm backbone/neck, kết hợp **Decoupled YOLO Head**, bộ gán nhãn **Anchor-free**, hàm mất mát **CIoU + Focal + BCE**, và bộ giải mã **Batched NMS** tích hợp **COCOeval**. Dự án huấn luyện trên tập con **14.000 ảnh** của MS COCO 2017 (môi trường CPU-only) và tách riêng **1.000 ảnh val-heldout** để chống rò rỉ dữ liệu.
+Bộ phát hiện đối tượng one-stage end-to-end theo phong cách YOLO: dùng **ResNet-50 (FrozenBN) + FPN** làm backbone/neck, kết hợp **Decoupled YOLO Head**, bộ gán nhãn **Anchor-free**, hàm mất mát **CIoU + Focal + BCE**, và bộ giải mã **Batched NMS** tích hợp **COCOeval**. Dự án huấn luyện **20 epochs trên GPU RTX 3050 6GB** (AMP FP16) với tập con **14.000 ảnh** MS COCO 2017 và tách riêng **1.000 ảnh val-heldout** để chống rò rỉ dữ liệu.
 
 ## Features
 
@@ -15,7 +15,7 @@ Bộ phát hiện đối tượng one-stage end-to-end theo phong cách YOLO: d�
 - **Decoupled Head:** Tách 3 nhánh Box, Objectness (khởi tạo Focal bias $b \approx -4.595$), Class (80 lớp COCO); chia sẻ trọng số Conv nhưng tách BatchNorm theo tầng.
 - **Anchor-Free Assigner & Loss:** Gán tối đa 3 ô dương gần tâm/vật thể; hàm loss $5.0\,\mathcal{L}_{\text{CIoU}} + 1.0\,\mathcal{L}_{\text{Focal\_obj}} + 1.0\,\mathcal{L}_{\text{BCE\_cls}}$.
 - **Training Engine:** `AdamW` + `CosineAnnealingLR` (warmup 2 epochs), Gradient Clipping `10.0`, đóng băng backbone 3 epoch đầu và mở khóa `layer2–4` từ Epoch 4.
-- **Checkpoint & Sync:** Lưu checkpoint mỗi 50 batches (`epoch_{N}.pth`), hỗ trợ resume chính xác từng batch và tự đồng bộ GitHub qua `--git-sync`.
+- **Checkpoint & Sync:** Lưu checkpoint mỗi 50 batches (`epoch_{01..20}.pth`), hỗ trợ resume chính xác từng batch và tự đồng bộ GitHub qua `--git-sync`.
 - **CLI đầy đủ:** `train`, `evaluate`, `demo`, `visualize`, `ablation`.
 
 ## Architecture
@@ -87,7 +87,7 @@ python -m src.ablation --checkpoint outputs/checkpoints/best_map.pth --max-image
 ```bash
 set PYTHONPATH=.
 python -m pytest -m "not slow"   # 55 unit tests nhanh (55/55 passed)
-python -m pytest                 # Bao gồm 1 slow overfit test 10 ảnh (~2 phút)
+python -m pytest                 # Đầy đủ 56/56 tests (gồm 1 slow overfit test)
 ```
 
 ## Milestones Status (M0–M9)
@@ -97,28 +97,30 @@ python -m pytest                 # Bao gồm 1 slow overfit test 10 ảnh (~2 ph
 | **M0–M1** | Split 14k/1k (`seed=42`), Category mapping 80 lớp, Letterbox $512^2$ ($\Delta < 1$ px) | ✅ Hoàn thành |
 | **M2–M3** | ResNet-50 (FrozenBN) + FPN + Decoupled Head; Assigner 3 ô + MultiTaskLoss (Overfit 98.21%) | ✅ Hoàn thành |
 | **M4–M5** | Training Engine (`AdamW`, Cosine LR, resume, `--git-sync`); Decoder + Batched NMS + Pilot 100 ảnh | ✅ Hoàn thành |
-| **M6** | Baseline 14k (3 epochs CPU): Ep1–3 hoàn thành, `best_map.pth` Val Loss **4.1814** (Epoch 3) | ✅ Hoàn thành |
+| **M6** | Baseline 14k (**20 epochs GPU**): `best_map.pth` Ep 08 (**3.2099**); Peak `mAP@.50 = 0.4036` (Ep 16) | ✅ Hoàn thành |
 | **M7** | 3 bài Ablation Studies trên `val-heldout 1k` (CIoU, Focal Loss, FPN) | ✅ Hoàn thành |
-| **M8–M9** | Final Eval `val2017` (khóa `final_eval.lock`), Visualizer 15 mẫu, CLI & 55/55 unit tests | ✅ Hoàn thành |
+| **M8–M9** | Final Eval `val2017` (khóa `final_eval.lock`), Visualizer + 3 ca lỗi, CLI & 56/56 tests | ✅ Hoàn thành |
 
 ## Checkpoint Status & Results
 
 ### Trạng thái Checkpoint hiện tại (`outputs/checkpoints/`)
-- `best_map.pth` / `epoch_3.pth` / `last_epoch.pth`: Lưu tại **Epoch 3** (Val Loss tốt nhất: **4.1814**). M6 hoàn thành.
-- `epoch_1.pth`, `epoch_2.pth`, `epoch_3.pth`: Đầy đủ 3 checkpoints hoàn chỉnh.
+- `best_map.pth`: Lưu tại **Epoch 08** (Val Loss tốt nhất: **3.2099**, `mAP@.50 = 0.3870`, `mAP@[.50:.95] = 0.2070`).
+- `epoch_01.pth` → `epoch_20.pth` & `last_epoch.pth`: Đầy đủ 20 checkpoints GPU hoàn chỉnh; Peak `AR@100 = 0.3695` tại **Epoch 13**, Peak `mAP@.50 = 0.4036` / `mAP@[.50:.95] = 0.2217` tại **Epoch 16**.
 
 ### M3 — Overfit Test (10 ảnh, 40 bước, CPU)
 | Initial Loss | Final Loss | Mức giảm Loss | Recall @ IoU 0.9 |
 |:---:|:---:|:---:|:---:|
 | 58.9644 | 1.0534 | **98.21%** | **1.00** (10/10 boxes) |
 
-### M6 — Baseline Training (14k Train / 1k Val Held-out, CPU)
-| Epoch | Backbone | Train Loss | Val Loss (1k) | Trạng thái |
-|:---:|:---|:---:|:---:|:---|
-| 1 | Frozen | 4.7706 | 4.7282 | ✅ Hoàn thành (`epoch_1.pth`) |
-| 2 | Frozen | 4.1866 | 4.4330 | ✅ Hoàn thành (`epoch_2.pth`) |
-| 3 | Frozen | 4.3168 | **4.1814** | ✅ Hoàn thành (`epoch_3.pth`, `best_map.pth`) |
-| 4 | Unfrozen (L2–4) | 5.1313* | — | ⏸ Tạm dừng Batch 2100/3474 (`epoch_4.pth`) |
+### M6 — Baseline Training (14k Train / 1k Val Held-out · 20 Epochs GPU RTX 3050 6GB)
+| Epoch | Backbone | Train Loss | Val Loss (1k) | `mAP@[.5:.95]` | `mAP@.50` | `AR@100` | Ghi chú |
+|:---:|:---|:---:|:---:|:---:|:---:|:---:|:---|
+| 01 | Frozen | 17.7735 | 9.7356 | 0.0007 | 0.0025 | 0.0031 | Warmup (`epoch_01.pth`) |
+| 03 | Frozen | 4.3034 | 4.1389 | 0.1082 | 0.2491 | 0.2457 | Cuối Freeze (`epoch_03.pth`) |
+| 08 | Unfrozen L2–4 | 2.4062 | **3.2099** | 0.2070 | 0.3870 | 0.3591 | **Best Val Loss (`best_map.pth`)** |
+| 13 | Unfrozen L2–4 | 1.7659 | 3.5907 | 0.2197 | 0.4009 | **0.3695** | **Peak AR@100** (`epoch_13.pth`) |
+| 16 | Unfrozen L2–4 | 1.5874 | 3.8241 | **0.2217** | **0.4036** | 0.3640 | **Peak mAP** (`epoch_16.pth`) |
+| 20 | Unfrozen L2–4 | **1.4798** | 3.9928 | 0.2187 | 0.3989 | 0.3629 | Final (`epoch_20.pth`, `last_epoch.pth`) |
 
 ### M7 — Ablation Study (100 ảnh held-out) & M8 — Final Eval (`val2017`, đã khóa)
 - **M7 Ablation:** Full Pipeline (`425.08`) vs Smooth L1 (`422.35`, thiếu hình học 2D) vs BCE (`611.34`, tăng 43.8% loss total) vs Single-scale P5 (`25.14`, chỉ xét 256/5.376 ô P5). Xem biểu đồ tại `outputs/visualizations/metrics/m7_ablation_comparison.png`.
@@ -126,16 +128,16 @@ python -m pytest                 # Bao gồm 1 slow overfit test 10 ảnh (~2 ph
 
 ## Limitations
 
-- Huấn luyện trên tập con **14k ảnh** (~12% COCO) nên chưa đủ để hội tụ `mAP` cao trên `val2017` (M8 đánh giá tại Epoch 3).
+- Huấn luyện trên tập con **14k ảnh** (~12% COCO) nên các lớp ít mẫu chớm overfit phân loại sau Ep 08–16 (M8 đánh giá trước khi train GPU).
 - Chạy trên GPU **RTX 3050 6GB** (`batch_size=8` + AMP FP16) với độ phân giải cố định $512 \times 512$ để tối ưu VRAM 6 GB (trước đây thử nghiệm CPU-only ở `batch_size=4`).
 
 ## Docs
 
 | Tệp | Nội dung |
 |:---|:---|
-| [docs/report.md](docs/report.md) | Báo cáo dự án: kiến trúc, thực nghiệm, hạn chế & hướng phát triển |
+| [docs/report.md](docs/report.md) / [docs/slides.html](docs/slides.html) | Báo cáo dự án & Slide thuyết trình 20 trang (biểu đồ + 3 ca lỗi) |
 | [docs/DEFINE_AND_DESIGN.md](docs/DEFINE_AND_DESIGN.md) | Tài liệu định nghĩa và thiết kế kỹ thuật gốc |
-| [docs/plan-progress-status.md](docs/plan-progress-status.md) | Theo dõi tiến độ Milestones M0–M9 và chi tiết Epoch 1–4 |
+| [docs/plan-progress-status.md](docs/plan-progress-status.md) / [docs/epoch-matrix.md](docs/epoch-matrix.md) | Tiến độ M0–M9, bảng 20 Epochs GPU & Ma trận 12 chỉ số COCO |
 | [docs/model.md](docs/model.md) / [docs/data.md](docs/data.md) | Chi tiết kiến trúc ResNet-50-FPN-Head và Pipeline dữ liệu COCO |
 | [docs/training.md](docs/training.md) / [docs/evaluation.md](docs/evaluation.md) | Quy trình huấn luyện, giải mã dự đoán và chuẩn đánh giá COCOeval |
 | [docs/demo.md](docs/demo.md) / [docs/audit-log.md](docs/audit-log.md) | Hướng dẫn Demo/Visualize và Nhật ký kiểm toán `val2017` |

@@ -87,12 +87,12 @@
 
 ---
 
-## MILESTONE M6: BASELINE MODEL TRAINING (14K SUBSET)
+## MILESTONE M6: BASELINE MODEL TRAINING (14K SUBSET — 20 EPOCHS GPU)
 - **Công cụ:** Antigravity AI Agent.
-- **Mục đích prompt:** Khởi động vòng lặp huấn luyện Baseline trên 14.000 ảnh COCO train subset (`train_subset14k.json`, kế hoạch 5 epochs trên CPU) và đánh giá định kỳ trên 1.000 ảnh val held-out (`val_heldout1k.json`).
-- **Đóng góp của sinh viên:** Xác nhận chuyển giao milestone M6 sau khi kiểm chứng hoàn tất 100% dữ liệu 118k ảnh `train2017` và nghiệm thu M5.
-- **Thành phần AI sinh ra / điều phối:** Điều phối tiến trình huấn luyện nền, ghi nhận metric losses và lưu trữ checkpoints `best_map.pth`.
-- **Kiểm chứng:** Hoàn thành 100% Epoch 1 (Train 4.7706, Val 4.7282), Epoch 2 (Train 4.1866, Val 4.4330) và Epoch 3 (Train 4.3168, Val 4.1814 — lưu `best_map.pth`). Đang chạy tiếp Epoch 4 mở khóa backbone ResNet-50 (đạt 60.4%, batch 2100/3474, loss 5.1313). Checkpoint lưu trữ an toàn từng epoch và mỗi 50 batch (`outputs/checkpoints/epoch_{N}.pth`), hỗ trợ resume chính xác.
+- **Mục đích prompt:** Chạy huấn luyện Baseline trên 14.000 ảnh `train_subset14k.json` (từ thử nghiệm CPU ban đầu chuyển sang hoàn thành **20 epochs trên GPU RTX 3050 6GB** với AMP FP16) và đánh giá định kỳ trên `val_heldout1k.json`.
+- **Đóng góp của sinh viên:** Giám sát quá trình train từ Ep 01–20 trên GPU, điều phối lưu và kiểm tra dữ liệu checkpoint.
+- **Thành phần AI sinh ra / điều phối:** Điều phối tiến trình train/resume, cập nhật chuẩn đặt tên `epoch_{01..20}.pth`, chuẩn hóa `outputs/metrics.json` và `scripts/eval_epochs.py`.
+- **Kiểm chứng:** Hoàn thành 20/20 epochs GPU: `best_map.pth` đạt Val Loss **3.2099** tại Epoch 08 (`mAP@.50 = 0.3870`), Peak `AR@100 = 0.3695` tại Epoch 13, Peak `mAP@.50 = 0.4036` (`mAP@[.50:.95] = 0.2217`) tại Epoch 16; lưu đầy đủ `epoch_01..20_metrics.json`.
 - **Hợp nhất lịch sử:** Hợp nhất nhánh lịch sử ban đầu (commit `952fd34` từ DL Team 1) với toàn bộ tiến trình M0–M6, gắn lại tags M0–M6 theo đúng commit hash ban đầu và đồng bộ duy nhất nhánh `main`.
 
 ---
@@ -106,9 +106,9 @@
 
 ---
 
-## MILESTONES M8 & M9: VISUALIZER, FINAL EVAL & DEMO CLI
+## MILESTONES M8 & M9: VISUALIZER, FINAL EVAL, DEMO CLI & SLIDES
 - **Công cụ:** Antigravity AI Agent.
-- **Mục đích prompt:** Nâng cấp hệ thống lưu checkpoint theo từng epoch (`epoch_N.pth`), in tiến độ batch chi tiết có flush, cài đặt hoàn chỉnh CLI suy luận ảnh đơn lẻ `src/demo.py`, CLI trực quan hóa GT vs Pred `src/visualize.py` trích xuất 15 ca mẫu phân loại, và thực thi đánh giá chính thức có khóa an toàn trên `val2017`.
-- **Đóng góp của sinh viên:** Yêu cầu lưu checkpoint theo từng epoch, kiểm soát tiến độ, chỉ đạo đồng bộ duy nhất nhánh `main` lên repository nhóm.
-- **Thành phần AI sinh ra / tinh chỉnh:** `src/train.py` (lưu `epoch_{N}.pth`, log batch), `src/demo.py`, `src/visualize.py`, `src/evaluate.py`, `tests/test_demo.py`, `tests/test_visualize.py`.
-- **Kiểm chứng:** Test suite đạt 55/55 passed 100%, chạy thử thành công `src.demo` xuất ảnh phát hiện hộp bao, chạy thử `src.visualize` xuất đủ 15 ca mẫu đối chiếu, đánh giá chính thức `val2017` xuất 20.000 dự đoán và khóa an toàn tại `outputs/final_eval.lock`.
+- **Mục đích prompt:** Nâng cấp hệ thống lưu checkpoint theo từng epoch (`epoch_{01..20}.pth`), in tiến độ batch chi tiết có flush, cài đặt CLI `src/demo.py`, `src/visualize.py`, chạy đánh giá chính thức có khóa an toàn trên `val2017`, tổng hợp 5 biểu đồ (`scripts/visualize_metrics.py`), phân tích 3 ca lỗi thực tế, hoàn thiện `docs/slides.html` (20 slides) và `notebooks/03_project_report.ipynb`.
+- **Đóng góp của sinh viên:** Yêu cầu lưu checkpoint có thứ tự 01–20, tách riêng biểu đồ và phân tích từng slide, đưa 3 ảnh lỗi thực tế lên slide, kiểm duyệt nhất quán toàn hệ thống.
+- **Thành phần AI sinh ra / tinh chỉnh:** `src/train.py`, `src/demo.py`, `src/visualize.py`, `src/evaluate.py`, `scripts/eval_epochs.py`, `scripts/visualize_metrics.py`, `docs/slides.html`, `docs/epoch-matrix.md`, `notebooks/03_project_report.ipynb`, `tests/test_demo.py`, `tests/test_visualize.py`.
+- **Kiểm chứng:** Toàn bộ test suite đạt **56/56 passed** (55 unit + 1 slow, 100%); chạy thành công `src.demo` (`best_map.pth`, CUDA, 16 detections), `src.visualize` (15 ca mẫu + 3 ca lỗi `error_cases/`), đánh giá chính thức `val2017` khóa tại `outputs/final_eval.lock` và kiểm tra chéo toàn bộ tài liệu $\le 200$ dòng.

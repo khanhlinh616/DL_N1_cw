@@ -64,7 +64,7 @@ Ví dụ minh họa định dạng (không phải số đo thực nghiệm):
   Box 1: [52.3, 134.1, 480.2, 420.6]  score=0.84  label="person"
   Box 2: [10.1,  22.7, 110.5, 185.3]  score=0.61  label="bicycle"
 ```
-> Đã chạy `src/visualize.py` xuất **15 ảnh mẫu đối chiếu GT (xanh lá) vs Pred (đỏ)** tại `outputs/visualizations/eval_samples/` phục vụ phân tích 3 ca lỗi điển hình.
+> Đã chạy `src/visualize.py` xuất **15 ảnh mẫu đối chiếu GT (xanh lá) vs Pred (đỏ)** tại `outputs/visualizations/eval_samples/` và **3 ca lỗi điển hình** (bỏ sót vật nhỏ, che khuất/NMS, nhầm lớp) tại `outputs/visualizations/error_cases/`, tổng hợp cùng toàn bộ biểu đồ trong [`docs/slides.html`](file:///d:/cw/docs/slides.html).
 
 ---
 
@@ -89,7 +89,7 @@ Ví dụ minh họa định dạng (không phải số đo thực nghiệm):
 | `AR@100` | 0.0031 | 0.2457 | 0.3591 | **0.3695** | 0.3640 | 0.3629 |
 | Checkpoint | `epoch_01.pth` | `epoch_03.pth` | `best_map.pth` ★ | `epoch_13.pth` | `epoch_16.pth` ★ | `epoch_20.pth` |
 
-> Toàn bộ bảng 20 epochs (`epoch_01` → `epoch_20`) và biểu đồ trực quan nằm tại [`docs/epoch-matrix.md`](file:///d:/cw/docs/epoch-matrix.md) và [`outputs/metrics.json`](file:///d:/cw/outputs/metrics.json).
+> Toàn bộ bảng 20 epochs (`epoch_01` → `epoch_20`) và biểu đồ trực quan nằm tại [`docs/epoch-matrix.md`](file:///d:/cw/docs/epoch-matrix.md), [`docs/slides.html`](file:///d:/cw/docs/slides.html) và [`outputs/metrics.json`](file:///d:/cw/outputs/metrics.json) (đỉnh `AR_large = 0.5298` tại Ep 09, `0.5245` tại Ep 13).
 
 ### 3.4 Ablation Studies (M7 — 100 ảnh Val Held-out)
 

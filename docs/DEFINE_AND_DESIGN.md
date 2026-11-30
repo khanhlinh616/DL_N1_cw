@@ -87,10 +87,10 @@ flowchart TD
 ### 2.3 Folder Structure
 ```text
 DL_N1_cw/
-├── configs/    base_config.yaml, dataset_coco_subset.yaml, model_resnet50_fpn.yaml   |  notebooks/: 01_data_exploration, 02_inference_inspection
+├── configs/    base_config.yaml, dataset_coco_subset.yaml, model_resnet50_fpn.yaml   |  notebooks/: 01_data_exploration, 02_inference_inspection, 03_project_report
 ├── data/coco/  annotations/, train2017/, val2017/, zips/, train_subset14k.json, val_heldout1k.json   (.gitignore)
-├── docs/       DEFINE_AND_DESIGN, report, data, model, training, evaluation, demo, ai-usage, plan-progress-status, audit-log (.md, mỗi file < 200 dòng, RULES §16)
-├── outputs/    checkpoints/ (best_map.pth, last_epoch.pth, epoch_N.pth), evaluation_results/, logs/, visualizations/, final_eval.lock   (.gitignore)
+├── docs/       DEFINE_AND_DESIGN, report, data, model, training, evaluation, demo, epoch-matrix, ai-usage, plan-progress-status, audit-log (.md ≤ 200 dòng, RULES §16) & slides.html
+├── outputs/    checkpoints/ (best_map.pth, last_epoch.pth, epoch_01..20.pth), evaluation_results/, logs/, visualizations/, final_eval.lock   (.gitignore)
 ├── src/        core/ (assigner, decoder, loss), data/ (category_mapper, dataset, download_data, transforms),
 │               models/ (backbone_fpn, detector, yolo_head), utils/ (box_ops, config, logger),
 │               train.py, evaluate.py (cờ --final), visualize.py, demo.py, ablation.py
@@ -133,10 +133,10 @@ evaluate_coco(model, dataloader, coco_gt, device, output_json_path)  # JSON COCO
 | **M3** Assigner & Loss | `assign_targets`, `compute_loss` | Overfit 10 ảnh: loss giảm 98.21%, recall = 1.00 | ✅ Hoàn thành |
 | **M4** Training Engine | Vòng train, AMP, grad clip, chọn ckpt | Smoke run 1 epoch; lưu/resume `best_map.pth` theo val-heldout | ✅ Hoàn thành |
 | **M5** Decoder & Pilot | `YoloDecoder`, Batched NMS, COCOeval | Smoke test 100 ảnh val-heldout; JSON hợp lệ (8.289 preds); COCOeval chạy mượt | ✅ Hoàn thành |
-| **M6** Baseline | Train trên 14k (thiết kế 20 epochs; thực tế CPU 5 epochs) | Ep1–3 xong (`best_map.pth` Val 4.1814); Ep4 đạt 2100/3474 batches (còn Ep4 + Ep5) | ⏸ Tạm dừng Ep4 (60.4%) |
+| **M6** Baseline | Train trên 14k (20 epochs GPU RTX 3050 6GB) | Đủ 20/20 epochs (`best_map.pth` Ep 08 Val 3.2099; Peak `mAP@.50 = 0.4036` Ep 16) | ✅ Hoàn thành |
 | **M7** Ablation | 3 thực nghiệm trên `val-heldout 1k` | Bảng so sánh CIoU, Focal, FPN (không dùng `val2017`) | ✅ Hoàn thành |
-| **M8** Final Eval & Viz | Đánh giá 1 lần `val2017`; `visualize.py` | Khóa `final_eval.lock`; xuất 15 ảnh phân tích đủ 3 ca lỗi | ✅ Hoàn thành |
-| **M9** Đóng gói & Docs | Dọn code, kiểm tra CLI, README, docs | CLI train/evaluate/demo chạy mượt; 55/55 unit tests pass; docs ≤ 200 dòng | ✅ Hoàn thành |
+| **M8** Final Eval & Viz | Đánh giá 1 lần `val2017`; `visualize.py` | Khóa `final_eval.lock`; xuất 15 ảnh + 3 ca lỗi (`error_cases/`) | ✅ Hoàn thành |
+| **M9** Đóng gói & Docs | Dọn code, kiểm tra CLI, README, docs, slides | CLI chạy mượt; 56/56 tests pass (55 unit + 1 slow); docs ≤ 200 dòng | ✅ Hoàn thành |
 ### 2.7 Key Design Decisions
 #### 1. Anchor-Based vs Anchor-Free
 * **Anchor-Based (YOLOv3/v4, Faster R-CNN):** $k$ anchor $(w_a,h_a)$ cố định từ K-means (3 anchor × 3 tầng); mô hình học độ lệch $\Delta x,\Delta y,\Delta w,\Delta h$. Hạn chế: $3\times(64^2+32^2+16^2)=16.128$ box; phụ thuộc dữ liệu, kém với tỷ lệ khung bất thường.

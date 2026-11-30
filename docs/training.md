@@ -62,7 +62,7 @@ $$\mathcal{L}_{\text{total}} = \lambda_{\text{box}} \mathcal{L}_{\text{CIoU}} + 
 
 ## 5. CHECKPOINT, RESUME VÀ LỆNH THỰC THI
 
-- **Lưu tự động:** Lưu `outputs/checkpoints/epoch_{N}.pth` mỗi **50 batches** và cuối mỗi epoch, kèm `best_map.pth` (theo val loss thấp nhất) và `last_epoch.pth`.
+- **Lưu tự động:** Lưu `outputs/checkpoints/epoch_{01..20}.pth` mỗi **50 batches** và cuối mỗi epoch, kèm `best_map.pth` (theo val loss thấp nhất) và `last_epoch.pth`.
 - **Resume chính xác từng batch:** `--resume` khôi phục `model`, `optimizer`, `scheduler` (có fallback step thủ công nếu lệch key `_schedulers`), `epoch` và `batch_idx`.
 - **Đồng bộ GitHub:** Cờ `--git-sync` tự động cập nhật tiến độ vào `docs/plan-progress-status.md` và push sau mỗi epoch.
 

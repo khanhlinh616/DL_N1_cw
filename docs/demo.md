@@ -45,17 +45,17 @@ Phục vụ nghiệm thu Milestone M8 bằng cách đối chiếu trực tiếp 
 - **Quy ước màu sắc:**
   - **Xanh lá (Green):** Hộp Ground Truth kèm tên lớp chuẩn.
   - **Đỏ (Red):** Hộp Dự đoán kèm tên lớp và điểm tin cậy `score`.
-- **Tiêu chí nghiệm thu M8 (đã hoàn thành — 15 ảnh mẫu tại `outputs/visualizations/eval_samples/`):**
-  1. **Ca phát hiện tốt:** Khớp lớp chính xác, IoU cao với Ground Truth.
-  2. **3 ca lỗi điển hình:**
-     - *Bỏ sót vật thể nhỏ (Small Object Miss):* Vật $< 32^2$ px bị mất thông tin ở độ phân giải $512 \times 512$.
-     - *Che khuất nặng / cảnh đông đúc (Severe Occlusion):* Nhiều vật chồng lấn bị NMS gộp hoặc mất tâm lưới.
-     - *Nhận diện nhầm / sai hậu cảnh (False Positive):* Dự đoán nhầm lớp tương đồng hoặc gán nhãn cho vùng nền.
+- **Tiêu chí nghiệm thu M8 & Ep 16 Peak mAP (15 mẫu `outputs/visualizations/eval_samples/` & 3 ảnh lỗi `outputs/visualizations/error_cases/`):**
+  1. **Ca phát hiện tốt:** Khớp lớp chính xác, IoU cao với Ground Truth (`eval_samples/sample_01..15.jpg`).
+  2. **3 ca lỗi điển hình (`error_cases/`):**
+     - *Bỏ sót vật thể nhỏ (Small Object Miss — `error_1_small_fn.jpg`):* Vật $< 32^2$ px bị mất thông tin ở độ phân giải $512 \times 512$ (`AP_small = 0.095`).
+     - *Che khuất nặng / cảnh đông đúc (Severe Occlusion — `error_2_occlusion.jpg`):* Nhiều vật chồng lấn bị Batched NMS gộp hoặc mất tâm lưới.
+     - *Nhận diện nhầm / sai hậu cảnh (False Positive — `error_3_fp_cls.jpg`):* Dự đoán nhầm lớp tương đồng hoặc gán nhãn cho vùng nền.
 
 ### Tham số CLI chính của `src/visualize.py`
 | Cờ (Flag) | Mặc định | Ý nghĩa |
 |:---|:---|:---|
-| `--predictions` | `outputs/evaluation_results/predictions_heldout.json` | Tệp dự đoán định dạng COCO JSON |
+| `--predictions` | `outputs/evaluation_results/predictions_heldout.json` | Tệp dự đoán COCO JSON (hoặc `predictions/predictions_heldout_epoch_16.json`) |
 | `--annotations` | `data/coco/val_heldout1k.json` | Tệp Ground Truth COCO JSON |
 | `--image-dir` | `data/coco/train2017` | Thư mục chứa ảnh gốc |
 | `--output-dir` | `outputs/visualizations/eval_samples` | Thư mục lưu ảnh đối chiếu |

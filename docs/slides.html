@@ -464,9 +464,9 @@
     <div class="grid-5" style="margin-bottom:16px">
       <div class="card tint-blue"><div class="kpi-val c-blue">29.71M</div><div class="kpi-lbl">Tổng tham số<br>(Head tự viết: 3.57M)</div></div>
       <div class="card tint-green"><div class="kpi-val c-green">0.4036</div><div class="kpi-lbl">Peak mAP@.50 Val<br>(Epoch 16 · mAP 0.2217)</div></div>
-      <div class="card tint-purple"><div class="kpi-val c-purple">0.3695</div><div class="kpi-lbl">Peak AR@100 Val<br>(Epoch 13 · AR_large: 0.515)</div></div>
+      <div class="card tint-purple"><div class="kpi-val c-purple">0.3695</div><div class="kpi-lbl">Peak AR@100 Val<br>(Epoch 13 · AR_large: 0.5245)</div></div>
       <div class="card tint-orange"><div class="kpi-val c-orange">3.2099</div><div class="kpi-lbl">Best Val Loss<br>(<code>best_map.pth</code> · Ep 8)</div></div>
-      <div class="card"><div class="kpi-val c-green">20 / 20</div><div class="kpi-lbl">Epochs GPU Hoàn tất<br>(55/55 tests PASSED)</div></div>
+      <div class="card"><div class="kpi-val c-green">20 / 20</div><div class="kpi-lbl">Epochs GPU Hoàn tất<br>(56/56 tests PASSED)</div></div>
     </div>
 
     <div class="card">
@@ -752,7 +752,7 @@
           </div>
           <div class="mon-box b-orange">
             <strong>Mỗi 50 batches → Auto-save</strong>
-            <span>Lưu <code>epoch_{N}.pth</code> (model + optim + <code>batch_idx</code>) để resume chính xác từng batch</span>
+            <span>Lưu <code>epoch_{01..20}.pth</code> (model + optim + <code>batch_idx</code>) để resume chính xác từng batch</span>
           </div>
           <div class="mon-box b-purple">
             <strong>Mỗi 500 batches → Git Sync</strong>
@@ -794,7 +794,7 @@
           <tbody>
             <tr class="best-row"><td><code>best_map.pth</code></td><td>Khi <code>val_loss &lt; best_val_loss</code></td><td><strong>Suy luận, Demo, Eval chính</strong></td></tr>
             <tr><td><code>last_epoch.pth</code></td><td>Cuối mỗi epoch hoàn chỉnh</td><td>Khôi phục từ đầu epoch kế tiếp</td></tr>
-            <tr><td><code>epoch_{N}.pth</code></td><td>Tạm mỗi 50 batches + cuối ep</td><td><code>--resume</code> nối tiếp đúng batch bị ngắt</td></tr>
+            <tr><td><code>epoch_{01..20}.pth</code></td><td>Tạm mỗi 50 batches + cuối ep</td><td><code>--resume</code> nối tiếp đúng batch bị ngắt</td></tr>
           </tbody>
         </table>
       </div>
@@ -863,10 +863,10 @@
         <tr><td>Epoch 1</td><td>Frozen (Warmup)</td><td class="num">17.7735</td><td class="num">0.5455</td><td class="num">0.5245</td><td class="num">14.5214</td><td class="num">9.7356</td><td>Học nhanh lớp nền và phân loại sơ bộ</td></tr>
         <tr><td>Epoch 3</td><td>Frozen (End)</td><td class="num">4.3034</td><td class="num">0.4197</td><td class="num">0.3548</td><td class="num">1.8503</td><td class="num">4.1389</td><td>Head hội tụ ổn định trước khi mở khóa backbone</td></tr>
         <tr><td>Epoch 4</td><td>Unfrozen L2–4</td><td class="num">4.2234</td><td class="num">0.4038</td><td class="num">0.3508</td><td class="num">1.8536</td><td class="num">4.0123</td><td>Bắt đầu cập nhật đặc trưng sâu của ResNet-50</td></tr>
-        <tr class="best-row"><td>Epoch 8 ★</td><td>Unfrozen L2–4</td><td class="num">2.4062</td><td class="num">0.3177</td><td class="num">0.2583</td><td class="num">0.5594</td><td class="num c-green"><strong>3.2099 ★</strong></td><td><strong>Điểm tối ưu tổng quát hóa cao nhất (best_map.pth)</strong></td></tr>
+        <tr class="best-row"><td>Epoch 8 ★</td><td>Unfrozen L2–4</td><td class="num">2.4062</td><td class="num">0.3036</td><td class="num">0.2863</td><td class="num">0.6019</td><td class="num c-green"><strong>3.2099 ★</strong></td><td><strong>Điểm tối ưu tổng quát hóa cao nhất (best_map.pth)</strong></td></tr>
         <tr><td>Epoch 13</td><td>Unfrozen L2–4</td><td class="num">1.7659</td><td class="num">0.2659</td><td class="num">0.2486</td><td class="num">0.1880</td><td class="num">3.5907</td><td>Đạt độ bao phủ phát hiện cực đại (Peak AR@100 = 0.3695)</td></tr>
-        <tr class="best-row"><td>Epoch 16 ★</td><td>Unfrozen L2–4</td><td class="num">1.5874</td><td class="num">0.2562</td><td class="num">0.1912</td><td class="num">0.1150</td><td class="num">3.8241</td><td><strong>Đạt đỉnh độ chính xác phát hiện (Peak mAP@.50 = 0.4036)</strong></td></tr>
-        <tr><td>Epoch 20</td><td>Unfrozen L2–4</td><td class="num">1.4798</td><td class="num">0.2432</td><td class="num">0.1753</td><td class="num">0.0884</td><td class="num">3.9928</td><td>Hoàn thành lịch trình 20 epochs; LR giảm về min (1e-5)</td></tr>
+        <tr class="best-row"><td>Epoch 16 ★</td><td>Unfrozen L2–4</td><td class="num">1.5874</td><td class="num">0.2482</td><td class="num">0.2328</td><td class="num">0.1136</td><td class="num">3.8241</td><td><strong>Đạt đỉnh độ chính xác phát hiện (Peak mAP@.50 = 0.4036)</strong></td></tr>
+        <tr><td>Epoch 20</td><td>Unfrozen L2–4</td><td class="num">1.4798</td><td class="num">0.2366</td><td class="num">0.2222</td><td class="num">0.0749</td><td class="num">3.9928</td><td>Hoàn thành lịch trình 20 epochs; LR giảm về min (2.44e-06)</td></tr>
       </tbody>
     </table>
   </section>
@@ -901,7 +901,7 @@
       <div class="card tint-blue"><div class="kpi-val c-blue">0.4036</div><div class="kpi-lbl"><strong>Peak AP@.50 Val</strong><br>Epoch 16 (Ep 8: 0.3870)</div></div>
       <div class="card tint-blue"><div class="kpi-val c-blue">0.2217</div><div class="kpi-lbl"><strong>Peak mAP@[.5:.95]</strong><br>Epoch 16 (2.05× Ep 3)</div></div>
       <div class="card tint-purple"><div class="kpi-val c-purple">0.3695</div><div class="kpi-lbl"><strong>Peak AR@100 Val</strong><br>Epoch 13 (Ep 16: 0.3640)</div></div>
-      <div class="card tint-orange"><div class="kpi-val c-orange">0.5150</div><div class="kpi-lbl"><strong>Peak AR (Large)</strong><br>Epoch 16 (&gt;51% recall)</div></div>
+      <div class="card tint-orange"><div class="kpi-val c-orange">0.5298</div><div class="kpi-lbl"><strong>Peak AR (Large)</strong><br>Epoch 09 (Ep 13: 0.5245)</div></div>
     </div>
 
     <div class="grid-2">
@@ -934,7 +934,7 @@
           <strong>Phân loại vai trò:</strong>
           <p style="font-size:0.83rem;margin-top:4px">
             • <code>best_map.pth</code>: Dùng cho triển khai suy luận, API demo và đánh giá tổng thể.<br>
-            • <code>last_epoch.pth</code> / <code>epoch_N.pth</code>: Lưu đầy đủ trạng thái optimizer, scheduler, scaler để nối tiếp training chính xác từng batch.
+            • <code>last_epoch.pth</code> / <code>epoch_{01..20}.pth</code>: Lưu đầy đủ trạng thái optimizer, scheduler, scaler để nối tiếp training chính xác từng batch.
           </p>
         </div>
       </div>
@@ -972,30 +972,30 @@
           <th class="num">Epoch 3 (Freeze)</th>
           <th class="num">Epoch 4 (Unfreeze)</th>
           <th class="num">Epoch 8 (Best Loss)</th>
-          <th class="num">Epoch 12 (Peak AR)</th>
+          <th class="num">Epoch 13 (Peak AR)</th>
           <th class="num">Epoch 16 (Peak mAP)</th>
           <th class="num">Epoch 20 (Final)</th>
           <th>Xu hướng &amp; Nhận xét</th>
         </tr>
       </thead>
       <tbody>
-        <tr class="best-row"><td><strong>mAP@[.50:.95]</strong></td><td class="num">0.1082</td><td class="num">0.1241</td><td class="num">0.2070</td><td class="num">0.2207</td><td class="num c-green"><strong>0.2217</strong></td><td class="num">0.2187</td><td>Tăng gấp <strong>2.05×</strong> qua 20 epochs</td></tr>
-        <tr class="best-row"><td><strong>mAP@.50</strong></td><td class="num">0.2491</td><td class="num">0.2616</td><td class="num">0.3870</td><td class="num">0.3998</td><td class="num c-green"><strong>0.4036</strong></td><td class="num">0.3989</td><td>Vượt mốc <strong>40%</strong> phát hiện chuẩn xác</td></tr>
-        <tr><td>mAP@.75</td><td class="num">0.0806</td><td class="num">0.0985</td><td class="num">0.2008</td><td class="num">0.2210</td><td class="num c-green"><strong>0.2180</strong></td><td class="num">0.2148</td><td>Tăng mạnh <strong>2.70×</strong> (hộp bao dự đoán khít vật hơn)</td></tr>
-        <tr><td>AP (Small)</td><td class="num">0.0553</td><td class="num">0.0540</td><td class="num">0.0975</td><td class="num">0.0950</td><td class="num">0.0950</td><td class="num">0.0929</td><td>Khó phát hiện do kích thước <code>&lt;32² px</code> ở lưới 512²</td></tr>
-        <tr><td>AP (Medium)</td><td class="num">0.1646</td><td class="num">0.1590</td><td class="num">0.2404</td><td class="num">0.2520</td><td class="num c-green"><strong>0.2506</strong></td><td class="num">0.2473</td><td>Học ổn định qua tầng FPN P4</td></tr>
-        <tr><td>AP (Large)</td><td class="num">0.1538</td><td class="num">0.1830</td><td class="num">0.3050</td><td class="num">0.3290</td><td class="num c-green"><strong>0.3338</strong></td><td class="num">0.3340</td><td>Tăng vọt <strong>2.17×</strong> nhờ trường tiếp nhận lớn ở tầng P5</td></tr>
-        <tr><td>AR@1</td><td class="num">0.1190</td><td class="num">0.1300</td><td class="num">0.1980</td><td class="num">0.2050</td><td class="num">0.2060</td><td class="num">0.2050</td><td>Độ tự tin của dự đoán hàng đầu tăng gấp đôi</td></tr>
-        <tr><td>AR@10</td><td class="num">0.2230</td><td class="num">0.2320</td><td class="num">0.3300</td><td class="num">0.3360</td><td class="num">0.3370</td><td class="num">0.3360</td><td>Bắt tốt các cụm nhiều đối tượng cùng ảnh</td></tr>
-        <tr class="best-row"><td><strong>AR@100</strong></td><td class="num">0.2457</td><td class="num">0.2532</td><td class="num">0.3591</td><td class="num c-purple"><strong>0.3662</strong></td><td class="num">0.3640</td><td class="num">0.3629</td><td>Độ bao phủ đạt <strong>36.6%</strong> trên 100 hộp dự đoán</td></tr>
-        <tr><td>AR (Small)</td><td class="num">0.1000</td><td class="num">0.0910</td><td class="num">0.1730</td><td class="num">0.1650</td><td class="num">0.1580</td><td class="num">0.1670</td><td>Tăng từ 10% lên 16.7%</td></tr>
-        <tr><td>AR (Medium)</td><td class="num">0.2800</td><td class="num">0.2870</td><td class="num">0.3910</td><td class="num">0.3980</td><td class="num">0.3970</td><td class="num">0.3910</td><td>Bắt trúng gần 40% đối tượng kích thước vừa</td></tr>
-        <tr><td>AR (Large)</td><td class="num">0.3500</td><td class="num">0.3560</td><td class="num">0.5020</td><td class="num">0.5070</td><td class="num c-green"><strong>0.5150</strong></td><td class="num">0.5140</td><td><strong>Vượt 51.5%</strong> đối tượng lớn được phát hiện thành công</td></tr>
+        <tr class="best-row"><td><strong>mAP@[.50:.95]</strong></td><td class="num">0.1082</td><td class="num">0.1241</td><td class="num">0.2070</td><td class="num">0.2197</td><td class="num c-green"><strong>0.2217</strong></td><td class="num">0.2187</td><td>Tăng gấp <strong>2.05×</strong> qua 20 epochs</td></tr>
+        <tr class="best-row"><td><strong>mAP@.50</strong></td><td class="num">0.2491</td><td class="num">0.2616</td><td class="num">0.3870</td><td class="num">0.4009</td><td class="num c-green"><strong>0.4036</strong></td><td class="num">0.3989</td><td>Vượt mốc <strong>40%</strong> phát hiện chuẩn xác</td></tr>
+        <tr><td>mAP@.75</td><td class="num">0.0806</td><td class="num">0.0985</td><td class="num">0.2008</td><td class="num">0.2180</td><td class="num c-green"><strong>0.2180</strong></td><td class="num">0.2148</td><td>Tăng mạnh <strong>2.67×</strong> (đỉnh 0.2210 ở Ep 12)</td></tr>
+        <tr><td>AP (Small)</td><td class="num">0.0553</td><td class="num">0.0540</td><td class="num">0.0975</td><td class="num">0.0978</td><td class="num">0.0950</td><td class="num">0.0929</td><td>Khó phát hiện do kích thước <code>&lt;32² px</code> ở lưới 512²</td></tr>
+        <tr><td>AP (Medium)</td><td class="num">0.1646</td><td class="num">0.1593</td><td class="num">0.2408</td><td class="num">0.2506</td><td class="num c-green"><strong>0.2506</strong></td><td class="num">0.2473</td><td>Học ổn định qua tầng FPN P4 (đỉnh 0.2529 ở Ep 12)</td></tr>
+        <tr><td>AP (Large)</td><td class="num">0.1538</td><td class="num">0.1827</td><td class="num">0.3050</td><td class="num">0.3267</td><td class="num c-green"><strong>0.3338</strong></td><td class="num">0.3340</td><td>Tăng vọt <strong>2.17×</strong> nhờ trường tiếp nhận lớn ở tầng P5</td></tr>
+        <tr><td>AR@1</td><td class="num">0.1190</td><td class="num">0.1300</td><td class="num">0.1980</td><td class="num">0.2054</td><td class="num">0.2060</td><td class="num">0.2050</td><td>Độ tự tin của dự đoán hàng đầu tăng gần gấp đôi</td></tr>
+        <tr><td>AR@10</td><td class="num">0.2230</td><td class="num">0.2320</td><td class="num">0.3300</td><td class="num c-purple"><strong>0.3405</strong></td><td class="num">0.3370</td><td class="num">0.3360</td><td>Bắt tốt các cụm nhiều đối tượng cùng ảnh</td></tr>
+        <tr class="best-row"><td><strong>AR@100</strong></td><td class="num">0.2457</td><td class="num">0.2532</td><td class="num">0.3591</td><td class="num c-purple"><strong>0.3695</strong></td><td class="num">0.3640</td><td class="num">0.3629</td><td>Độ bao phủ đạt đỉnh <strong>37.0%</strong> trên 100 hộp dự đoán</td></tr>
+        <tr><td>AR (Small)</td><td class="num">0.1000</td><td class="num">0.0910</td><td class="num">0.1730</td><td class="num c-purple"><strong>0.1752</strong></td><td class="num">0.1580</td><td class="num">0.1670</td><td>Tăng từ 10.0% lên đỉnh <strong>17.5%</strong> ở Ep 13</td></tr>
+        <tr><td>AR (Medium)</td><td class="num">0.2800</td><td class="num">0.2870</td><td class="num">0.3910</td><td class="num">0.3926</td><td class="num">0.3970</td><td class="num">0.3910</td><td>Bắt trúng gần 40% đối tượng kích thước vừa</td></tr>
+        <tr><td>AR (Large)</td><td class="num">0.3500</td><td class="num">0.3560</td><td class="num">0.5020</td><td class="num c-purple"><strong>0.5245</strong></td><td class="num c-green"><strong>0.5150</strong></td><td class="num">0.5140</td><td><strong>Vượt 52.4%</strong> đối tượng lớn (đỉnh 0.5298 Ep 09)</td></tr>
       </tbody>
     </table>
 
     <div class="card tint-green" style="margin-top:12px">
-      <strong>Kết luận động học:</strong> Model tăng trưởng mạnh nhất ở giai đoạn Epoch 4–12 sau khi mở khóa ResNet-50. Từ Epoch 16–20 đạt trạng thái bão hòa tối ưu, thích hợp dừng sớm để tiết kiệm chi phí tính toán.
+      <strong>Kết luận động học:</strong> Model tăng trưởng mạnh nhất ở giai đoạn Epoch 4–13 sau khi mở khóa ResNet-50. Từ Epoch 16–20 đạt trạng thái bão hòa tối ưu, thích hợp dừng sớm để tiết kiệm chi phí tính toán.
     </div>
   </section>
 
@@ -1035,17 +1035,17 @@
       <div class="card tint-green">
         <h3>2. Độ Nhạy Theo Quy Mô (S/M/L)</h3>
         <ul>
-          <li><strong>Vật thể lớn:</strong> <code>AR_large</code> đạt <strong>0.5150</strong>, phát hiện hơn một nửa số đối tượng lớn trong ảnh.</li>
-          <li><strong>Vật thể vừa:</strong> <code>AR_medium = 0.3970</code>, phân tầng hiệu quả qua nhánh FPN P4.</li>
-          <li><strong>Vật thể nhỏ:</strong> <code>AP_small = 0.0950</code>, điểm nghẽn chung do giới hạn độ phân giải đầu vào 512×512.</li>
+          <li><strong>Vật thể lớn:</strong> <code>AR_large</code> đạt đỉnh <strong>0.5298</strong> ở Ep 09 (Ep 13: 0.5245, Ep 16: 0.5150), phát hiện hơn một nửa số đối tượng lớn trong ảnh.</li>
+          <li><strong>Vật thể vừa:</strong> <code>AR_medium = 0.3970</code> (Ep 16; đỉnh 0.4073 ở Ep 10), phân tầng hiệu quả qua nhánh FPN P4.</li>
+          <li><strong>Vật thể nhỏ:</strong> <code>AP_small = 0.0950</code> (đỉnh 0.0981 ở Ep 12), điểm nghẽn chung do giới hạn độ phân giải đầu vào 512×512.</li>
         </ul>
       </div>
 
       <div class="card tint-purple">
         <h3>3. Khả năng Bao phủ (Recall AR@100)</h3>
         <ul>
-          <li><code>AR@100</code> đạt <strong>0.3640</strong> (tăng +48% từ 0.2457 ban đầu).</li>
-          <li><code>AR@10</code> đạt <strong>0.3370</strong>, tiệm cận rất sát AR@100 → mô hình tập trung phát hiện chính xác trong top 10 đối tượng nổi bật nhất của mỗi bức ảnh.</li>
+          <li><code>AR@100</code> đạt đỉnh <strong>0.3695</strong> tại Ep 13 (Ep 16: 0.3640, tăng +50% từ 0.2457 ở Ep 03).</li>
+          <li><code>AR@10</code> đạt đỉnh <strong>0.3405</strong> tại Ep 13 (Ep 16: 0.3370), tiệm cận rất sát AR@100 → mô hình tập trung phát hiện chính xác trong top 10 đối tượng nổi bật nhất của mỗi bức ảnh.</li>
         </ul>
       </div>
     </div>

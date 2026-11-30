@@ -46,13 +46,13 @@ Nhận logits thô từ 3 tầng FPN ($P_3, P_4, P_5$ — tổng 5.376 ô lướ
 | `AP50` / `AP75` | `0.0000` / `0.0000` | `AR@1` / `AR@10` / `AR@100` | `0.0000` / `0.0001` / `0.0004` |
 | `AP_small` / `AP_medium` | `0.0000` / `0.0000` | Tốc độ suy luận CPU | **2.61 FPS** |
 
-> **Phân tích nguyên nhân mAP thấp ở thời điểm M8:** Bản đánh giá M8 chạy khi checkpoint mới chỉ hoàn tất phần đầu giai đoạn warmup trên tập con 14k (chưa hội tụ sâu qua các epoch sau như Epoch 3), nên chỉ mới bắt đầu xuất hiện tín hiệu ở vật thể lớn (`AP_large = 0.0001`).
+> **Phân tích nguyên nhân mAP thấp ở thời điểm M8:** Bản đánh giá M8 chạy ở commit `3067fb2` trước khi thực hiện huấn luyện 20 epochs trên GPU (lúc checkpoint chưa hội tụ qua các epoch sau như Epoch 08–20), nên khi đó chỉ mới bắt đầu xuất hiện tín hiệu ở vật thể lớn (`AP_large = 0.0001`). Kết quả đầy đủ 20 epochs GPU trên `val-heldout 1k` đạt `best_map.pth` Ep 08 (`mAP@.50 = 0.3870`), Peak `AR@100 = 0.3695` (Ep 13) và Peak `mAP@.50 = 0.4036` (Ep 16).
 
 ---
 
 ## 4. QUY TRÌNH CHỐNG RÒ RỈ DỮ LIỆU & LỆNH THỰC THI
 
-- Tập `val-heldout 1k` dùng cho đánh giá nội bộ trong quá trình train/ablation. Xem ma trận & biểu đồ chi tiết qua từng epoch tại [`docs/epoch-matrix.md`](file:///d:/cw/docs/epoch-matrix.md).
+- Tập `val-heldout 1k` dùng cho đánh giá nội bộ trong quá trình train/ablation (`outputs/evaluation_results/epoch_01..20_metrics.json` và `predictions/predictions_heldout_epoch_01..20.json`). Xem ma trận & biểu đồ chi tiết qua từng epoch tại [`docs/epoch-matrix.md`](file:///d:/cw/docs/epoch-matrix.md).
 - Tập `val2017` bắt buộc cờ `--final`. Sau khi chạy M8, hệ thống đã tạo file khóa `outputs/final_eval.lock` và ghi nhận vào [`docs/audit-log.md`](file:///d:/cw/docs/audit-log.md) — **tuyệt đối không chạy lại** để giữ tính khách quan.
 
 ```bash

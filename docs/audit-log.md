@@ -28,12 +28,13 @@
 
 | Tệp Checkpoint | Thời điểm lưu | Dung lượng | Nội dung / Trạng thái |
 |:---|:---|---:|:---|
-| `epoch_1.pth` | 2026-11-21 23:19 | ~290 MB | Hoàn thành 100% Epoch 1 (Train 4.7706 / Val 4.7282) |
-| `epoch_2.pth` | 2026-11-24 22:43 | ~162 MB | Hoàn thành 100% Epoch 2 (Train 4.1866 / Val 4.4330) |
-| `epoch_3.pth` | 2026-11-26 22:16 | ~162 MB | Hoàn thành 100% Epoch 3 (Train 4.3168 / **Val 4.1814**) |
-| `best_map.pth` | 2026-11-26 22:16 | ~162 MB | Bản sao trọng số tốt nhất tại Epoch 3 (Val 4.1814) |
-| `last_epoch.pth` | 2026-11-26 22:16 | ~162 MB | Checkpoint epoch hoàn chỉnh gần nhất (Epoch 3) |
-| `epoch_4.pth` | 2026-11-27 14:46 | ~339 MB | Tạm dừng Epoch 4 tại Batch 2100/3474 (60.4%, avg loss 5.1313) |
+| `epoch_01.pth` → `epoch_03.pth` | 2026-11-28 | 161.7 MB | GPU Freeze backbone (Ep 01–03; Ep 03 `mAP@.50 = 0.2491`) |
+| `epoch_04.pth` → `epoch_07.pth` | 2026-11-28 | 339.0 MB | GPU Unfreeze L2–4 (Val Loss giảm `4.0123 → 3.6957`) |
+| `best_map.pth` (Epoch 08) | 2026-11-30 | 339.0 MB | **Best Val Loss = 3.2099** (`mAP@.50 = 0.3870`) |
+| `epoch_08.pth` → `epoch_20.pth` | 2026-11-30 | 339.0 MB | Hoàn thành 20/20 epochs (Peak AR Ep 13 `0.3695`, Peak mAP Ep 16 `0.4036`) |
+| `last_epoch.pth` (Epoch 20) | 2026-11-30 | 339.0 MB | Checkpoint epoch hoàn chỉnh cuối cùng (Train `1.4798` / Val `3.9928`) |
+
+> *Ghi chú:* Các checkpoint giai đoạn thử nghiệm CPU trước đây (`epoch_1..4` ngày 21–27/11) đã được lưu trữ tách riêng tại `outputs/archive_cpu_run/`.
 
 ---
 
@@ -43,7 +44,6 @@
 - **2026-11-15 (M3–M5):** Cài đặt Assigner 3 ô + MultiTaskLoss (Overfit 10 ảnh giảm 98.21%, Recall 1.0); Training Engine + smoke run; Decoder + Batched NMS + pilot 100 ảnh held-out (8.289 predictions); tải đủ 118.287 ảnh `train2017`.
 - **2026-11-16 (M6 & Sync):** Bắt đầu train baseline 14k trên CPU; hợp nhất nhánh lịch sử DL Team 1 (`952fd34`), gắn tag M0–M6 và đồng bộ nhánh `main`.
 - **2026-11-18 (M7–M8):** Chạy 3 bài Ablation trên `val-heldout 1k` (CIoU, Focal, FPN); chạy đánh giá chính thức duy nhất trên `val2017` và khóa `outputs/final_eval.lock`.
-- **2026-11-21 (Epoch 1):** Hoàn tất 100% Epoch 1 (Train 4.7706, Val 4.7282), lưu `epoch_1.pth`.
-- **2026-11-24 (Epoch 2):** Hoàn tất 100% Epoch 2 (Train 4.1866, Val 4.4330), lưu `epoch_2.pth`.
-- **2026-11-26 (Epoch 3):** Hoàn tất 100% Epoch 3 (Train 4.3168, Val **4.1814** — best val loss), cập nhật `best_map.pth`.
-- **2026-11-27 (Epoch 4 — phiên 1 & 2):** Mở khóa ResNet-50 layers 2–4; chạy tới Batch 2100/3474 (60.4%), avg loss giảm từ 6.1682 xuống 5.1313, dừng theo lịch lúc 14h45 để nghỉ CPU, lưu `epoch_4.pth`.
+- **2026-11-21 → 2026-11-27 (Thử nghiệm CPU Ep 1–4):** Hoàn tất Ep 1–3 CPU (best val `4.1814`) và chạy thử Ep 4 tới 60.4% (đã chuyển vào `outputs/archive_cpu_run/`).
+- **2026-11-28 → 2026-11-30 (Huấn luyện 20 Epochs GPU · RTX 3050 6GB):** Chạy hoàn chỉnh **Epoch 01 → Epoch 20** (`batch_size=8`, AMP FP16): đạt `best_map.pth` ở Ep 08 (`Val = 3.2099`), Peak `AR@100 = 0.3695` ở Ep 13, Peak `mAP@.50 = 0.4036` ở Ep 16.
+- **2026-11-30 (Eval & Tổng kết):** Đánh giá COCOeval trọn vẹn 20/20 epochs trên `val-heldout 1k`, chuẩn hóa tên tệp `epoch_01→20`, vẽ 5 biểu đồ, xuất 3 ca lỗi (`error_cases/`), dựng 20 slides (`docs/slides.html`), chạy lại `03_project_report.ipynb` và `56/56` pytest PASS.
