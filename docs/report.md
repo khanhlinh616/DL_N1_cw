@@ -1,7 +1,7 @@
 # BÁO CÁO DỰ ÁN (PROJECT REPORT)
 
 * **Dự án:** One-Stage Object Detector (YOLO-style Head trên COCO 2017)
-* **Cập nhật lần cuối:** 2026-11-28
+* **Cập nhật lần cuối:** 2026-11-30
 
 > [!NOTE]
 > Tuân thủ RULES.md §17.4: Mọi số liệu thực nghiệm trong báo cáo này được trích xuất trực tiếp từ `outputs/metrics.json` và `outputs/logs/`, tuyệt đối không suy diễn hoặc điền số liệu chưa đo.
@@ -41,7 +41,7 @@ Input (ảnh RGB) → Letterbox 512×512 (giữ tỷ lệ, đệm xám 114)
 
 | Mô hình | Loại | Backbone | AP50 (COCO full) | Ghi chú |
 |:---|:---|:---|:---|:---|
-| **Dự án này** | One-stage, anchor-free | ResNet-50 | *Chưa hội tụ (subset 14k, CPU)* | Kiểm chứng pipeline chuẩn COCO |
+| **Dự án này** | One-stage, anchor-free | ResNet-50 | *40.36 (AP50 held-out 1k, 20 ep)* | Subset 14k ảnh, GPU RTX 3050 6GB |
 | YOLOv5n / YOLOv5s | One-stage | CSPNet | ~28 / ~37 | Train 118k ảnh, Mosaic/MixUp |
 | CenterNet | One-stage, anchor-free | ResNet-50 | ~28.1 | Heatmap-based trên 118k ảnh |
 | RetinaNet | One-stage, anchor-based | ResNet-50 | ~36.5 | Focal Loss gốc trên 118k ảnh |
@@ -78,19 +78,18 @@ Ví dụ minh họa định dạng (không phải số đo thực nghiệm):
 - **Mục tiêu:** Kiểm chứng pipeline `YoloDecoder` + Batched NMS + `COCOeval` trước khi train baseline M6.
 - **Kết quả lịch sử (`outputs/metrics.json` → `pilot_eval_m5`):** Chạy 100 ảnh `val-heldout 1k`, xuất **8.289 predictions** hợp lệ định dạng COCO, `mAP@[.50:.95] = 0.0` (đúng kỳ vọng khi model chưa huấn luyện). Minh chứng chạy lại độc lập lưu tại `outputs/evaluation_results/m5_smoke_100/`.
 
-### 3.3 Baseline Training (M6 — 14.000 ảnh Train / 1.000 ảnh Val Held-out)
+### 3.3 Baseline Training (M6 — 14.000 ảnh Train / 1.000 ảnh Val Held-out · 20 Epochs GPU)
 
-| Chỉ số | Epoch 1 | Epoch 2 | Epoch 3 | Epoch 4 |
-|:---|:---:|:---:|:---:|:---:|
-| Trạng thái | ✅ Hoàn thành | ✅ Hoàn thành | ✅ Hoàn thành | ⏸ Tạm dừng Batch 2100/3474 (60.4%) |
-| Train Loss Total | 4.7706 | **4.1866** | 4.3168 | 5.1313* (unfreeze L2–4) |
-| - Box (CIoU) | 0.4253 | **0.3970** | 0.4081 | 0.4088* |
-| - Obj (Focal) | 0.3700 | **0.3535** | 0.3593 | 0.3964* |
-| - Cls (BCE) | 2.2741 | **1.8480** | 1.9171 | 2.6909* |
-| Val Loss Total (1k) | 4.7282 | 4.4330 | **4.1814** | — |
-| Checkpoint | `epoch_1.pth` | `epoch_2.pth` | `epoch_3.pth`, `best_map.pth` | `epoch_4.pth` |
+| Chỉ số (`val-heldout 1k`) | Epoch 01 | Epoch 03 (Freeze) | Epoch 08 (Best Loss) | Epoch 13 (Peak AR) | Epoch 16 (Peak mAP) | Epoch 20 (Final) |
+|:---|:---:|:---:|:---:|:---:|:---:|:---:|
+| Train Loss Total | 17.7735 | 4.3034 | 2.4062 | 1.7659 | 1.5874 | **1.4798** |
+| Val Loss Total (1k) | 9.7356 | 4.1389 | **3.2099** | 3.5907 | 3.8241 | 3.9928 |
+| `mAP@[.50:.95]` | 0.0007 | 0.1082 | 0.2070 | 0.2197 | **0.2217** | 0.2187 |
+| `mAP@.50` | 0.0025 | 0.2491 | 0.3870 | 0.4009 | **0.4036** | 0.3989 |
+| `AR@100` | 0.0031 | 0.2457 | 0.3591 | **0.3695** | 0.3640 | 0.3629 |
+| Checkpoint | `epoch_01.pth` | `epoch_03.pth` | `best_map.pth` ★ | `epoch_13.pth` | `epoch_16.pth` ★ | `epoch_20.pth` |
 
-> \*Epoch 4 mở khóa ResNet-50 layers 2–4, loss tăng tạm thời lên 6.1682 rồi giảm về 5.1313 tại batch 2100. Xem biểu đồ và ma trận 12 chỉ số COCO tại [`docs/epoch-matrix.md`](file:///d:/cw/docs/epoch-matrix.md).
+> Toàn bộ bảng 20 epochs (`epoch_01` → `epoch_20`) và biểu đồ trực quan nằm tại [`docs/epoch-matrix.md`](file:///d:/cw/docs/epoch-matrix.md) và [`outputs/metrics.json`](file:///d:/cw/outputs/metrics.json).
 
 ### 3.4 Ablation Studies (M7 — 100 ảnh Val Held-out)
 

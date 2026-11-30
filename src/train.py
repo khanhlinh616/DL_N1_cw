@@ -166,7 +166,7 @@ def _sync_git_epoch_completed(epoch_num: int, train_metrics: Dict[str, float], v
                     m_data["baseline_m6"]["val_loss_box"] = round(val_metrics.get("loss_box", 0.0), 4)
                     m_data["baseline_m6"]["val_loss_obj"] = round(val_metrics.get("loss_obj", 0.0), 4)
                     m_data["baseline_m6"]["val_loss_cls"] = round(val_metrics.get("loss_cls", 0.0), 4)
-                    m_data["baseline_m6"][f"epoch_{epoch_num}"] = {
+                    m_data["baseline_m6"][f"epoch_{epoch_num:02d}"] = {
                         "train_loss_total": round(t_loss, 4),
                         "train_loss_box": round(train_metrics.get("loss_box", 0.0), 4),
                         "train_loss_obj": round(train_metrics.get("loss_obj", 0.0), 4),
@@ -270,10 +270,10 @@ def save_checkpoint(
     last_path = out_dir / last_name
     torch.save(state, last_path)
 
-    # Save numbered epoch checkpoint (epoch_1.pth, epoch_2.pth, ...)
+    # Save numbered epoch checkpoint (epoch_01.pth, epoch_02.pth, ...)
     if "epoch" in state:
         epoch_num = int(state["epoch"]) + 1
-        epoch_path = out_dir / f"epoch_{epoch_num}.pth"
+        epoch_path = out_dir / f"epoch_{epoch_num:02d}.pth"
         torch.save(state, epoch_path)
 
     if is_best:
@@ -437,7 +437,7 @@ def train_one_epoch(
             )
 
         if checkpoint_dir is not None and (batch_idx + 1) % save_interval == 0:
-            interim_path = Path(checkpoint_dir) / f"epoch_{epoch + 1}.pth"
+            interim_path = Path(checkpoint_dir) / f"epoch_{epoch + 1:02d}.pth"
             torch.save(
                 {
                     "epoch": epoch,

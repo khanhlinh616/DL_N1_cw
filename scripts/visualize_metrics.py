@@ -80,13 +80,18 @@ def plot_loss_curves(history: List[Dict[str, Any]], out_path: Path) -> None:
     for key, title, ax in specs:
         tr = [h["train"][key] for h in history]
         va = [h["val"][key] for h in history]
-        ax.plot(epochs, tr, marker="o", linewidth=2.2, color="#2563EB", label="Train")
-        ax.plot(epochs, va, marker="s", linewidth=2.2, color="#DC2626", label="Val (heldout 1k)")
-        for x, y_tr, y_va in zip(epochs, tr, va):
-            ax.annotate(f"{y_tr:.3f}", (x, y_tr), textcoords="offset points", xytext=(0, 7),
-                        ha="center", fontsize=8, color="#1D4ED8")
-            ax.annotate(f"{y_va:.3f}", (x, y_va), textcoords="offset points", xytext=(0, -13),
-                        ha="center", fontsize=8, color="#B91C1C")
+        ax.plot(epochs, tr, marker="o", markersize=4.5, linewidth=2.0, color="#2563EB", label="Train")
+        ax.plot(epochs, va, marker="s", markersize=4.5, linewidth=2.0, color="#DC2626", label="Val (heldout 1k)")
+        best_idx = int(np.argmin(va))
+        ann_indices = set(range(len(epochs))) if len(epochs) <= 8 else {0, 2, 3, best_idx, len(epochs) - 1}
+        for idx, (x_val, y_tr, y_va) in enumerate(zip(epochs, tr, va)):
+            if idx not in ann_indices:
+                continue
+            ax.annotate(f"{y_tr:.2f}" if len(epochs) > 8 else f"{y_tr:.3f}", (x_val, y_tr),
+                        textcoords="offset points", xytext=(0, 6), ha="center", fontsize=7.5, color="#1D4ED8")
+            ax.annotate(f"{y_va:.2f}" if len(epochs) > 8 else f"{y_va:.3f}", (x_val, y_va),
+                        textcoords="offset points", xytext=(0, -12), ha="center", fontsize=7.5,
+                        color="#B91C1C", fontweight="bold" if idx == best_idx else "normal")
         ax.set_title(title, fontsize=11, fontweight="bold", pad=10)
         ax.set_xlabel("Epoch")
         ax.set_ylabel("Loss")
@@ -94,8 +99,7 @@ def plot_loss_curves(history: List[Dict[str, Any]], out_path: Path) -> None:
         ax.grid(True, linestyle="--", alpha=0.35)
         ax.legend(frameon=True, fontsize=8.5)
 
-    lr_text = " | ".join([f"Ep{e}: LR={lr:.0e}" for e, lr in zip(epochs, lrs)])
-    fig.suptitle(f"Training & Validation Loss Curves ({lr_text})", fontsize=13, fontweight="bold", y=0.98)
+    fig.suptitle(f"Training & Validation Loss Curves (Epochs {epochs[0]}–{epochs[-1]})", fontsize=13, fontweight="bold", y=0.98)
     plt.tight_layout(rect=[0, 0, 1, 0.94])
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
@@ -107,30 +111,42 @@ def plot_coco_trends(evals: List[Dict[str, Any]], out_path: Path) -> None:
     epochs = [e["epoch"] for e in evals]
     x = np.arange(len(epochs))
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 5.2), dpi=150)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5.4), dpi=150)
 
-    # Panel 1: Main AP & AR bar + line
-    bar_keys = [
-        ("mAP_50_95", "mAP@[.50:.95]", "#2563EB"),
-        ("mAP_50", "mAP@.50", "#16A34A"),
-        ("mAP_75", "mAP@.75", "#7C3AED"),
-        ("AR_100", "AR@100", "#EA580C"),
+    # Panel 1: Main AP & AR progression
+    main_keys = [
+        ("mAP_50_95", "mAP@[.50:.95]", "#2563EB", "-o"),
+        ("mAP_50", "mAP@.50", "#16A34A", "-s"),
+        ("mAP_75", "mAP@.75", "#7C3AED", "-^"),
+        ("AR_100", "AR@100", "#EA580C", "-D"),
     ]
-    width = 0.18
-    offsets = np.linspace(-1.5 * width, 1.5 * width, len(bar_keys))
-    for off, (k, lbl, col) in zip(offsets, bar_keys):
-        vals = [e["metrics"].get(k, 0.0) for e in evals]
-        bars = ax1.bar(x + off, vals, width=width, label=lbl, color=col, alpha=0.9)
-        for b, v in zip(bars, vals):
-            ax1.text(b.get_x() + b.get_width() / 2, v + 0.004, f"{v:.3f}",
-                     ha="center", va="bottom", fontsize=7.5, fontweight="bold")
-    ax1.set_xticks(x)
-    ax1.set_xticklabels([f"Epoch {ep}" for ep in epochs], fontsize=10)
-    ax1.set_ylim(0, max([e["metrics"].get("AR_100", 0.25) for e in evals] + [0.25]) * 1.25)
+    if len(epochs) <= 8:
+        width = 0.18
+        offsets = np.linspace(-1.5 * width, 1.5 * width, len(main_keys))
+        for off, (k, lbl, col, _) in zip(offsets, main_keys):
+            vals = [e["metrics"].get(k, 0.0) for e in evals]
+            bars = ax1.bar(x + off, vals, width=width, label=lbl, color=col, alpha=0.9)
+            for b, v in zip(bars, vals):
+                ax1.text(b.get_x() + b.get_width() / 2, v + 0.004, f"{v:.3f}",
+                         ha="center", va="bottom", fontsize=7.5, fontweight="bold")
+        ax1.set_xticks(x)
+        ax1.set_xticklabels([f"Ep {ep}" for ep in epochs], fontsize=9.5)
+    else:
+        for k, lbl, col, style in main_keys:
+            vals = [e["metrics"].get(k, 0.0) for e in evals]
+            best_i = int(np.argmax(vals))
+            ax1.plot(epochs, vals, style, color=col, linewidth=2.1, markersize=5, label=f"{lbl} (Max: {vals[best_i]:.3f} @Ep{epochs[best_i]})")
+            ax1.annotate(f"{vals[best_i]:.3f}", (epochs[best_i], vals[best_i]),
+                         textcoords="offset points", xytext=(0, 7), ha="center", fontsize=7.5, fontweight="bold", color=col)
+        ax1.set_xticks(epochs)
+        ax1.set_xticklabels([str(ep) for ep in epochs], fontsize=8.5)
+        ax1.set_xlabel("Epoch")
+
+    ax1.set_ylim(0, max([e["metrics"].get("mAP_50", 0.25) for e in evals] + [0.25]) * 1.18)
     ax1.set_title("Core COCO Metrics (val-heldout 1k)", fontsize=11, fontweight="bold")
     ax1.set_ylabel("Score")
-    ax1.grid(axis="y", linestyle="--", alpha=0.35)
-    ax1.legend(fontsize=8.5)
+    ax1.grid(True, linestyle="--", alpha=0.35)
+    ax1.legend(fontsize=8.0, loc="lower right")
 
     # Panel 2: Size breakdown (AP & AR small/medium/large)
     size_keys = [
@@ -143,19 +159,21 @@ def plot_coco_trends(evals: List[Dict[str, Any]], out_path: Path) -> None:
     ]
     for k, lbl, col, style in size_keys:
         vals = [e["metrics"].get(k, 0.0) for e in evals]
-        ax2.plot(epochs, vals, style, color=col, linewidth=2.0, markersize=6, label=lbl)
+        ax2.plot(epochs, vals, style, color=col, linewidth=1.9, markersize=4.5, label=lbl)
         if len(epochs) >= 1:
             ax2.annotate(f"{vals[-1]:.3f}", (epochs[-1], vals[-1]),
                          textcoords="offset points", xytext=(6, 0), va="center", fontsize=7.5, color=col)
     ax2.set_xticks(epochs)
-    ax2.set_xticklabels([f"Epoch {ep}" for ep in epochs], fontsize=10)
-    ax2.set_xlim(min(epochs) - 0.3, max(epochs) + 0.55)
+    ax2.set_xticklabels([str(ep) for ep in epochs] if len(epochs) > 8 else [f"Ep {ep}" for ep in epochs], fontsize=8.5)
+    if len(epochs) > 8:
+        ax2.set_xlabel("Epoch")
+    ax2.set_xlim(min(epochs) - 0.4, max(epochs) + 1.4)
     ax2.set_title("Scale Breakdown (Small / Medium / Large)", fontsize=11, fontweight="bold")
     ax2.set_ylabel("Score")
     ax2.grid(True, linestyle="--", alpha=0.35)
     ax2.legend(fontsize=8, ncol=2, loc="upper left")
 
-    fig.suptitle("COCO Evaluation Progression across Epochs (val-heldout 1k)", fontsize=13, fontweight="bold")
+    fig.suptitle(f"COCO Evaluation Progression across Epochs {epochs[0]}–{epochs[-1]} (val-heldout 1k)", fontsize=13, fontweight="bold")
     plt.tight_layout(rect=[0, 0, 1, 0.94])
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
@@ -167,36 +185,35 @@ def plot_matrix_heatmap(evals: List[Dict[str, Any]], out_path: Path) -> None:
     epochs = [e["epoch"] for e in evals]
     mat = np.array([[e["metrics"].get(k, 0.0) for e in evals] for k, _ in METRIC_ORDER])
 
-    col_labels = [f"Epoch {ep}" for ep in epochs]
-    if len(evals) >= 2:
-        delta = mat[:, -1] - mat[:, 0]
-        col_labels.append(f"Delta (Ep{epochs[-1]}-Ep{epochs[0]})")
-
-    fig, ax = plt.subplots(figsize=(max(6.5, 2.2 * len(col_labels) + 2.5), 6.2), dpi=150)
+    n_cols = len(epochs) + (1 if len(evals) >= 2 else 0)
+    fig_w = max(8.0, 0.78 * n_cols + 3.2) if len(epochs) > 8 else max(6.5, 2.2 * n_cols + 2.5)
+    fig, ax = plt.subplots(figsize=(fig_w, 6.4), dpi=150)
     im = ax.imshow(mat, cmap="YlGnBu", aspect="auto", vmin=0.0, vmax=max(0.40, float(mat.max()) * 1.05))
 
     ax.set_xticks(np.arange(len(epochs)))
-    ax.set_xticklabels([f"Epoch {ep}" for ep in epochs], fontsize=10, fontweight="bold")
+    ax.set_xticklabels([f"Ep {ep}" if len(epochs) > 8 else f"Epoch {ep}" for ep in epochs], fontsize=8.5, fontweight="bold")
     ax.set_yticks(np.arange(len(METRIC_ORDER)))
     ax.set_yticklabels([lbl for _, lbl in METRIC_ORDER], fontsize=9.5, fontweight="bold")
 
     thresh = mat.max() * 0.58 if mat.max() > 0 else 0.5
+    fmt = "{:.3f}" if len(epochs) > 8 else "{:.4f}"
+    cell_fs = 7.5 if len(epochs) > 8 else 9.5
     for i in range(len(METRIC_ORDER)):
         for j in range(len(epochs)):
             val = mat[i, j]
             txt_col = "white" if val > thresh else "#111827"
-            ax.text(j, i, f"{val:.4f}", ha="center", va="center", color=txt_col, fontsize=9.5, fontweight="bold")
+            ax.text(j, i, fmt.format(val), ha="center", va="center", color=txt_col, fontsize=cell_fs, fontweight="bold")
 
     if len(evals) >= 2:
-        ax.set_xlim(-0.5, len(epochs) + 0.55)
+        ax.set_xlim(-0.5, len(epochs) + 0.7)
         for i in range(len(METRIC_ORDER)):
             d = mat[i, -1] - mat[i, 0]
             sign = "+" if d >= 0 else ""
             col = "#15803D" if d > 0 else ("#DC2626" if d < 0 else "#4B5563")
-            ax.text(len(epochs) + 0.02, i, f"{sign}{d:.4f}", ha="center", va="center",
-                    color=col, fontsize=9, fontweight="bold")
-        ax.text(len(epochs) + 0.02, -0.75, f"Ep{epochs[-1]}-Ep{epochs[0]}",
-                ha="center", va="center", fontsize=9.5, fontweight="bold", color="#1F2937")
+            ax.text(len(epochs) + 0.1, i, f"{sign}{d:.3f}", ha="center", va="center",
+                    color=col, fontsize=8.0, fontweight="bold")
+        ax.text(len(epochs) + 0.1, -0.75, f"Ep{epochs[-1]}-Ep{epochs[0]}",
+                ha="center", va="center", fontsize=8.5, fontweight="bold", color="#1F2937")
 
     ax.set_title("COCO 12-Metric Matrix (val-heldout 1k, conf>=0.05, NMS=0.60)",
                  fontsize=11.5, fontweight="bold", pad=18)
@@ -240,17 +257,26 @@ def write_markdown_report(history: List[Dict[str, Any]], evals: List[Dict[str, A
         "",
     ]
     if evals:
-        ep_cols = " | ".join([f"Epoch {e['epoch']}" for e in evals])
-        sep_cols = " | ".join([":---:" for _ in evals])
-        delta_hdr = f" | Delta (Ep{evals[-1]['epoch']}-Ep{evals[0]['epoch']})" if len(evals) >= 2 else ""
-        delta_sep = " | :---:" if len(evals) >= 2 else ""
-        lines.append(f"| Metric | {ep_cols}{delta_hdr} |")
-        lines.append(f"|:---| {sep_cols}{delta_sep} |")
-        for k, label in METRIC_ORDER:
-            vals = [e["metrics"].get(k, 0.0) for e in evals]
-            row_vals = " | ".join([f"{v:.4f}" for v in vals])
-            delta_cell = f" | {vals[-1] - vals[0]:+.4f}" if len(evals) >= 2 else ""
-            lines.append(f"| **{label}** | {row_vals}{delta_cell} |")
+        if len(evals) > 8:
+            hdr_cols = " | ".join([lbl for _, lbl in METRIC_ORDER])
+            sep_cols = " | ".join([":---:" for _ in METRIC_ORDER])
+            lines.append(f"| Epoch | {hdr_cols} |")
+            lines.append(f"|:---:| {sep_cols} |")
+            for e in evals:
+                row_vals = " | ".join([f"{e['metrics'].get(k, 0.0):.4f}" for k, _ in METRIC_ORDER])
+                lines.append(f"| **Epoch {int(e['epoch']):02d}** | {row_vals} |")
+        else:
+            ep_cols = " | ".join([f"Epoch {e['epoch']}" for e in evals])
+            sep_cols = " | ".join([":---:" for _ in evals])
+            delta_hdr = f" | Delta (Ep{evals[-1]['epoch']}-Ep{evals[0]['epoch']})" if len(evals) >= 2 else ""
+            delta_sep = " | :---:" if len(evals) >= 2 else ""
+            lines.append(f"| Metric | {ep_cols}{delta_hdr} |")
+            lines.append(f"|:---| {sep_cols}{delta_sep} |")
+            for k, label in METRIC_ORDER:
+                vals = [e["metrics"].get(k, 0.0) for e in evals]
+                row_vals = " | ".join([f"{v:.4f}" for v in vals])
+                delta_cell = f" | {vals[-1] - vals[0]:+.4f}" if len(evals) >= 2 else ""
+                lines.append(f"| **{label}** | {row_vals}{delta_cell} |")
     else:
         lines.append("_Chưa có dữ liệu eval nào._")
 
@@ -258,12 +284,12 @@ def write_markdown_report(history: List[Dict[str, Any]], evals: List[Dict[str, A
         "",
         "## 4. Ảnh dự đoán minh họa & Lưu ý tái tạo",
         "",
-        "- **Ảnh dự đoán Epoch 3** (khung xanh: Ground Truth, khung đỏ: Prediction): `outputs/visualizations/eval_samples_epoch3/`",
+        "- **Ảnh dự đoán 20 Epochs GPU** (khung xanh: Ground Truth, khung đỏ: Prediction): `outputs/visualizations/eval_samples/` & `outputs/visualizations/error_cases/`",
         "- **Cập nhật lại bảng & biểu đồ sau khi train thêm epoch:**",
         "",
         "```powershell",
         '$env:PYTHONPATH="."',
-        "python scripts/eval_epochs.py --epochs 1 2 3 4 5",
+        "python scripts/eval_epochs.py --epochs (1..20) --device cuda",
         "```",
     ]
     REPORT_MD.parent.mkdir(parents=True, exist_ok=True)

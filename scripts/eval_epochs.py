@@ -76,8 +76,8 @@ def parse_coco_output(raw_text: str) -> Dict[str, float]:
 def save_epoch_metrics(epoch: int, checkpoint: str, raw_text: str, max_images: int = 1000) -> Path:
     """Luu file .txt va .json cho 1 epoch."""
     EVAL_DIR.mkdir(parents=True, exist_ok=True)
-    txt_path = EVAL_DIR / f"epoch_{epoch}_metrics.txt"
-    json_path = EVAL_DIR / f"epoch_{epoch}_metrics.json"
+    txt_path = EVAL_DIR / f"epoch_{epoch:02d}_metrics.txt"
+    json_path = EVAL_DIR / f"epoch_{epoch:02d}_metrics.json"
 
     header = (
         f"# Epoch {epoch} Evaluation Matrix (val-heldout1k)\n"
@@ -121,8 +121,10 @@ def check_checkpoint(ckpt_path: Path) -> bool:
 
 
 def run_eval_for_epoch(epoch: int, max_images: int, device: str, force: bool = False) -> Optional[Path]:
-    ckpt_path = CKPT_DIR / f"epoch_{epoch}.pth"
-    json_path = EVAL_DIR / f"epoch_{epoch}_metrics.json"
+    ckpt_path = CKPT_DIR / f"epoch_{epoch:02d}.pth"
+    if not ckpt_path.exists():
+        ckpt_path = CKPT_DIR / f"epoch_{epoch}.pth"
+    json_path = EVAL_DIR / f"epoch_{epoch:02d}_metrics.json"
     if json_path.exists() and not force:
         print(f"[INFO] Da co {json_path}, bo qua (dung --force de chay lai).")
         return json_path
@@ -155,7 +157,9 @@ def run_eval_for_epoch(epoch: int, max_images: int, device: str, force: bool = F
 
     pred_src = EVAL_DIR / "predictions_heldout.json"
     if pred_src.exists():
-        shutil.copy2(pred_src, EVAL_DIR / f"predictions_heldout_epoch_{epoch}.json")
+        pred_dir = EVAL_DIR / "predictions"
+        pred_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(pred_src, pred_dir / f"predictions_heldout_epoch_{epoch:02d}.json")
 
     return save_epoch_metrics(epoch, str(ckpt_path), raw_text, max_images=max_images)
 
