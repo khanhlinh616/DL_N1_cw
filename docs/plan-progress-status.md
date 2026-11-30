@@ -1,8 +1,8 @@
 # TIẾN ĐỘ THỰC HIỆN DỰ ÁN (PLAN & PROGRESS STATUS)
 
-* **Cập nhật lần cuối:** 2026-11-28 15:30
-* **Trạng thái tổng thể:** Hoàn thành M0–M9; Đã hoàn thành 100% Epoch 1, Epoch 2 & Epoch 8 baseline.
-* **Tiến độ trực tiếp:** Epoch 8 hoàn thành 100% (Train: nan, Val: nan).
+* **Cập nhật lần cuối:** 2026-11-30 13:15
+* **Trạng thái tổng thể:** Hoàn thành toàn bộ M0–M9; Đã hoàn thành **100% 20/20 epochs** trên GPU RTX 3050 6GB.
+* **Tiến độ trực tiếp:** Epoch 20/20 hoàn thành 100% (`best_map.pth` Ep 8 Val Loss: 3.2099; Peak mAP@.50 Ep 16: 0.4036).
 
 ---
 
@@ -16,7 +16,7 @@
 | **M3** | Assigner 3 ô + MultiTaskLoss (CIoU/Focal/BCE) | Overfit 10 ảnh: loss giảm ≥ 95% (98.21%), recall = 1.0 | **Hoàn thành** |
 | **M4** | Training Engine (AdamW, Cosine LR, AMP, Clip 10) | Smoke run 1 epoch, lưu/resume checkpoint bit-exact | **Hoàn thành** |
 | **M5** | Decoder (offset [−0.5,1.5], dim [0,16s]) + NMS | Pilot 100 ảnh held-out, JSON hợp lệ, COCOeval chạy mượt | **Hoàn thành** |
-| **M6** | Train baseline **20 epochs** trên 14k ảnh (`train_subset14k`) | Giai đoạn CPU xong Ep 1–3 (`best_map.pth` Val 4.1814); chuyển sang **GPU 20 epochs** | **Chuyển sang GPU (20 ep)** |
+| **M6** | Train baseline **20 epochs** trên 14k ảnh (`train_subset14k`) | Hoàn thành **20/20 epochs** GPU (`best_map.pth` Val 3.2099 Ep 8; Peak mAP@.50 = 0.4036 Ep 16) | **Hoàn thành (20 ep GPU)** |
 | **M7** | 3 bài Ablation Studies trên `val-heldout 1k` | So sánh CIoU vs SmoothL1, Focal vs BCE, FPN vs P5 | **Hoàn thành** |
 | **M8** | Đánh giá 1 lần `val2017` + Visualizer 15 mẫu | Khóa `final_eval.lock`, xuất 15 ảnh phân loại ca lỗi | **Hoàn thành** |
 | **M9** | Đóng gói CLI (`train/evaluate/demo`), PEP8, docs | 55/55 unit tests passed, tài liệu ≤ 200 dòng | **Hoàn thành** |
@@ -25,18 +25,20 @@
 
 ## 2. CHI TIẾT TIẾN ĐỘ HUẤN LUYỆN BASELINE (M6)
 
-### 2.1 Tổng hợp kết quả theo Epoch (14k Train / 1k Val Held-out)
+### 2.1 Tổng hợp kết quả theo các mốc Epoch (14k Train / 1k Val Held-out · GPU RTX 3050)
 | Epoch | Trạng thái | Train Total | Box | Obj | Cls | Val Total | Ghi chú |
 |:---:|:---|:---:|:---:|:---:|:---:|:---:|:---|
-| **1** | ✅ 100% | 4.7706 | 0.4253 | 0.3700 | 2.2741 | 4.7282 | Backbone đóng băng |
-| **2** | ✅ 100% | 4.1866 | 0.3970 | 0.3535 | 1.8480 | 4.4330 | Backbone đóng băng |
-| **3** | ✅ 100% | 4.3168 | 0.4081 | 0.3593 | 1.9171 | **4.1814** | Best Val Loss (`best_map.pth`) |
-| **4** | ⏸ 60.4% | 5.1313* | 0.4088* | 0.3964* | 2.6909* | — | Mở khóa ResNet-50 (Batch 2100/3474) |
+| **1** | ✅ 100% | 17.7735 | 0.5455 | 0.5245 | 14.5214 | 9.7356 | Backbone đóng băng (Warmup) |
+| **3** | ✅ 100% | 4.3034 | 0.4197 | 0.3548 | 1.8503 | 4.1389 | Cuối giai đoạn Freeze (`mAP@.50=0.2491`) |
+| **4** | ✅ 100% | 4.2234 | 0.4038 | 0.3508 | 1.8536 | 4.0123 | Mở khóa ResNet-50 layers 2–4 |
+| **8** | ✅ 100% | 2.4062 | 0.3177 | 0.2583 | 0.5594 | **3.2099** | **Best Val Loss (`best_map.pth`, `mAP@.50=0.3870`)** |
+| **12** | ✅ 100% | 1.8532 | — | — | — | 3.5092 | **Peak AR@100 = 0.3662** (`mAP@.50=0.3998`) |
+| **16** | ✅ 100% | 1.5874 | — | — | — | 3.8241 | **Peak mAP@[.5:.95] = 0.2217 / mAP@.50 = 0.4036** |
+| **20** | ✅ 100% | 1.4798 | 0.2432 | 0.1753 | 0.0884 | 3.9928 | Hoàn thành 20/20 epochs (`mAP@.50=0.3989`) |
 
-### 2.2 Kế hoạch chuyển sang GPU & Chạy đủ 20 Epochs (chuẩn `base_config.yaml`)
-- **Lịch sử CPU trước đó:** Hoàn thành Epoch 1–3 (100%) + Epoch 4 đạt 2.100 / 3.474 batches (`--batch-size 4 --num-threads 4`).
-- **Kế hoạch GPU mới:** Tạo `.venv` với PyTorch CUDA (`cu126`), chạy đủ **20 epochs** (`--batch-size 8 --device cuda --git-sync`) trên **RTX 3050 6GB** (lưu checkpoint mỗi 50 batches & cuối mỗi epoch).
-- **Lệnh chạy 20 epochs trên GPU:**
+### 2.2 Cấu hình chạy GPU 20 Epochs đã thực thi
+- **Môi trường:** `.venv` PyTorch CUDA (`cu126`), **RTX 3050 6GB** (`--batch-size 8 --device cuda`, AMP FP16 + Loss FP32).
+- **Lệnh chạy 20 epochs:**
   ```bash
   set PYTHONPATH=.
   .venv\Scripts\python.exe -u -m src.train --epochs 20 --batch-size 8 --device cuda --git-sync

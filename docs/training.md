@@ -46,16 +46,17 @@ $$\mathcal{L}_{\text{total}} = \lambda_{\text{box}} \mathcal{L}_{\text{CIoU}} + 
 
 ---
 
-## 4. KẾT QUẢ HUẤN LUYỆN THỰC TẾ (14K TRAIN / 1K VAL HELD-OUT)
+## 4. KẾT QUẢ HUẤN LUYỆN THỰC TẾ 20 EPOCHS (14K TRAIN / 1K VAL HELD-OUT)
 
-| Epoch | Backbone | Train Total | Train Box | Train Obj | Train Cls | Val Total | Checkpoint |
+| Epoch | Backbone | Train Total | Val Total | mAP@[.5:.95] | mAP@.50 | AR@100 | Checkpoint |
 |:---:|:---|:---:|:---:|:---:|:---:|:---:|:---|
-| **1** | Frozen | 4.7706 | 0.4253 | 0.3700 | 2.2741 | 4.7282 | `epoch_1.pth` |
-| **2** | Frozen | 4.1866 | 0.3970 | 0.3535 | 1.8480 | 4.4330 | `epoch_2.pth` |
-| **3** | Frozen | 4.3168 | 0.4081 | 0.3593 | 1.9171 | **4.1814** | `epoch_3.pth`, `best_map.pth` |
-| **4*** | Unfrozen (L2–4) | 5.1313* | 0.4088* | 0.3964* | 2.6909* | — | `epoch_4.pth` (⏸ Batch 2100/3474 — 60.4%) |
-
-> \*Epoch 4 tạm dừng lúc 14:45 (27/11/2026); loss đang giảm đều từ 6.1682 (lúc mới mở khóa backbone) xuống 5.1313.
+| **1** | Frozen | 17.7735 | 9.7356 | — | — | — | `epoch_1.pth` |
+| **3** | Frozen | 4.3034 | 4.1389 | 0.1082 | 0.2491 | 0.2457 | `epoch_3.pth` |
+| **4** | Unfrozen (L2–4) | 4.2234 | 4.0123 | 0.1241 | 0.2616 | 0.2532 | `epoch_4.pth` |
+| **8** | Unfrozen (L2–4) | 2.4062 | **3.2099** | 0.2070 | 0.3870 | 0.3591 | `best_map.pth` ★ (Best Loss) |
+| **12** | Unfrozen (L2–4) | 1.8532 | 3.5092 | 0.2207 | 0.3998 | **0.3662** | `epoch_12.pth` (Peak AR@100) |
+| **16** | Unfrozen (L2–4) | 1.5874 | 3.8241 | **0.2217** | **0.4036** | 0.3640 | `epoch_16.pth` (Peak mAP) |
+| **20** | Unfrozen (L2–4) | 1.4798 | 3.9928 | 0.2187 | 0.3989 | 0.3629 | `epoch_20.pth`, `last_epoch.pth` |
 
 ---
 
