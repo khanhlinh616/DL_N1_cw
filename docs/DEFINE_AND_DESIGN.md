@@ -87,7 +87,7 @@ flowchart TD
 ### 2.3 Folder Structure
 ```text
 DL_N1_cw/
-├── configs/    base_config.yaml, dataset_coco_subset.yaml, model_resnet50_fpn.yaml   |  notebooks/: 01_data_exploration, 02_inference_inspection, 03_project_report
+├── configs/    base_config.yaml, dataset_coco_subset.yaml, model_resnet50_fpn.yaml   |  notebooks/: 03_project_report.ipynb
 ├── data/coco/  annotations/, train2017/, val2017/, zips/, train_subset14k.json, val_heldout1k.json   (.gitignore)
 ├── docs/       DEFINE_AND_DESIGN, report, data, model, training, evaluation, demo, epoch-matrix, ai-usage, plan-progress-status, audit-log (.md ≤ 200 dòng, RULES §16) & slides.html
 ├── outputs/    checkpoints/ (best_map.pth, last_epoch.pth, epoch_01..20.pth), evaluation_results/, logs/, visualizations/, final_eval.lock   (.gitignore)
