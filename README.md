@@ -1,144 +1,189 @@
-# YOLO-style One-Stage Object Detector — ResNet-50 + FPN trên COCO 2017
+# YOLO-style One-Stage Object Detector
 
-![Python](https://img.shields.io/badge/Python-3.13-blue?logo=python)
-![PyTorch](https://img.shields.io/badge/PyTorch-CUDA%20%2F%20CPU-EE4C2C?logo=pytorch)
-![Dataset](https://img.shields.io/badge/Dataset-COCO%202017-00BFFF)
-![Tests](https://img.shields.io/badge/Tests-56%2F56%20passed-brightgreen)
+## Hệ thống phát hiện đối tượng end-to-end với ResNet-50 + FPN trên tập dữ liệu MS COCO 2017
 
-## Overview
+[![Architecture](https://img.shields.io/badge/Architecture-ResNet--50%20%2B%20FPN-blue.svg)](#)
+[![Framework](https://img.shields.io/badge/Framework-PyTorch%20CUDA%20(AMP%20FP16)-EE4C2C.svg)](#)
+[![Dataset](https://img.shields.io/badge/Dataset-COCO%202017%20(14k%2F1k)-00BFFF.svg)](#)
+[![Tests](https://img.shields.io/badge/Tests-56%2F56%20passed-brightgreen.svg)](#)
 
-Bộ phát hiện đối tượng one-stage end-to-end theo phong cách YOLO: dùng **ResNet-50 (FrozenBN) + FPN** làm backbone/neck, kết hợp **Decoupled YOLO Head**, bộ gán nhãn **Anchor-free**, hàm mất mát **CIoU + Focal + BCE**, và bộ giải mã **Batched NMS** tích hợp **COCOeval**. Dự án huấn luyện **20 epochs trên GPU RTX 3050 6GB** (AMP FP16) với tập con **14.000 ảnh** MS COCO 2017 và tách riêng **1.000 ảnh val-heldout** để chống rò rỉ dữ liệu.
+---
 
-## Features
+## 1. Giới thiệu tổng quan
 
-- **Backbone & Neck:** ResNet-50 pretrained ImageNet (`FrozenBatchNorm2d`) + FPN `{P3, P4, P5}` cố định 256 kênh (`29.71M` tổng tham số).
-- **Decoupled Head:** Tách 3 nhánh Box, Objectness (khởi tạo Focal bias $b \approx -4.595$), Class (80 lớp COCO); chia sẻ trọng số Conv nhưng tách BatchNorm theo tầng.
-- **Anchor-Free Assigner & Loss:** Gán tối đa 3 ô dương gần tâm/vật thể; hàm loss $5.0\,\mathcal{L}_{\text{CIoU}} + 1.0\,\mathcal{L}_{\text{Focal\_obj}} + 1.0\,\mathcal{L}_{\text{BCE\_cls}}$.
-- **Training Engine:** `AdamW` + `CosineAnnealingLR` (warmup 2 epochs), Gradient Clipping `10.0`, đóng băng backbone 3 epoch đầu và mở khóa `layer2–4` từ Epoch 4.
-- **Checkpoint & Sync:** Lưu checkpoint mỗi 50 batches (`epoch_{01..20}.pth`), hỗ trợ resume chính xác từng batch và tự đồng bộ GitHub qua `--git-sync`.
-- **CLI đầy đủ:** `train`, `evaluate`, `demo`, `visualize`, `ablation`.
+- **Bài toán & mục tiêu**: Xây dựng bộ phát hiện đối tượng one-stage anchor-free theo phong cách YOLO cho 80 lớp MS COCO 2017 ở độ phân giải $512 \times 512$, huấn luyện **20 epochs trên GPU (RTX 3050 6GB, AMP FP16)** với tập con 14.000 ảnh huấn luyện và tách riêng 1.000 ảnh `val-heldout` để chống rò rỉ dữ liệu.
+- **Tính năng cốt lõi**:
+  - **Backbone & Neck**: ResNet-50 pretrained ImageNet (`FrozenBatchNorm2d`) kết hợp FPN `{P3, P4, P5}` cố định 256 kênh (`5.376` ô lưới, tổng `29.71M` tham số).
+  - **Decoupled Head & Anchor-Free Assigner**: Tách 3 nhánh Box (`4`), Objectness (`1`, khởi tạo Focal bias $b \approx -4.595$), Class (`80`); chia sẻ trọng số Conv và tách BatchNorm theo tầng; gán tối đa 3 ô dương gần tâm mỗi vật thể.
+  - **Multi-Task Loss & Training Engine**: Hàm loss $5.0\,\mathcal{L}_{\text{CIoU}} + 1.0\,\mathcal{L}_{\text{Focal\_obj}} + 1.0\,\mathcal{L}_{\text{BCE\_cls}}$; `AdamW` + `CosineAnnealingLR` (warmup 2 epochs), Gradient Clipping `10.0`, đóng băng backbone 3 epoch đầu và mở khóa `layer2–4` từ Epoch 4.
+  - **Decoder, Batched NMS & CLI**: Giải mã offset/kích thước, Batched NMS (`IoU 0.60`, top-100), tích hợp `COCOeval`, lưu checkpoint định kỳ (`--resume`, `--git-sync`) cùng bộ CLI đầy đủ (`train`, `evaluate`, `demo`, `visualize`, `ablation`).
 
-## Architecture
+---
 
-```text
-Input [B, 3, 512, 512] (Letterbox)
-  → ResNet-50 (FrozenBN) → FPN {P3 s=8, P4 s=16, P5 s=32} (256-ch)
-  → Decoupled Head (Box [4], Obj [1], Cls [80])
-  → Decoder (offset [-0.5, 1.5]×s, dim [0, 16s]) → Batched NMS (IoU 0.60, top-100)
-```
-
-| Thành phần | Chi tiết kỹ thuật |
-|:---|:---|
-| Backbone / Neck | ResNet-50 `FrozenBatchNorm2d` + FPN P3/P4/P5 (5.376 ô lưới) |
-| Head / Assigner | Decoupled Head (b ≈ −4.595), Anchor-free 3 ô dương/vật thể |
-| Loss / Optimizer | 5×CIoU + 1×Focal + 1×BCE; AdamW (`lr=1e-3`) + CosineAnnealingLR |
-| Decoder / NMS | Score = σ(obj)×σ(cls) ≥ 0.05; Batched NMS theo lớp, khôi phục ảnh gốc |
-
-## Project Structure
+## 2. Cấu trúc Thư mục Dự án
 
 ```text
 DL_N1_cw/
-├── configs/          # YAML configs (base, dataset, model)
-├── data/coco/        # Dữ liệu COCO 2017 (không commit — xem .gitignore)
-├── docs/             # Tài liệu kỹ thuật, báo cáo, nhật ký & tiến độ
-├── outputs/          # Checkpoints, logs, eval & viz (không commit)
+├── configs/                # Cấu hình YAML (base_config, dataset_coco_subset, model_resnet50_fpn)
+├── data/coco/              # Dữ liệu COCO 2017 (không commit — xem .gitignore)
+├── docs/                   # Tài liệu kỹ thuật, báo cáo, slide, nhật ký & tiến độ
+├── notebooks/              # Notebook tổng hợp báo cáo (03_project_report.ipynb)
+├── outputs/                # Checkpoints, logs, evaluation_results & visualizations (không commit)
+├── scripts/                # Script đánh giá theo epoch & vẽ biểu đồ metrics
 ├── src/
-│   ├── core/         # assigner.py, decoder.py, loss.py
-│   ├── data/         # category_mapper.py, dataset.py, download_data.py, transforms.py
-│   ├── models/       # backbone_fpn.py, yolo_head.py, detector.py
-│   ├── utils/        # box_ops.py, config.py, logger.py
+│   ├── core/               # assigner.py, decoder.py, loss.py
+│   ├── data/               # category_mapper.py, dataset.py, download_data.py, transforms.py
+│   ├── models/             # backbone_fpn.py, yolo_head.py, detector.py
+│   ├── utils/              # box_ops.py, config.py, logger.py
 │   └── {train,evaluate,demo,visualize,ablation}.py
-├── tests/            # 14 tệp test_*.py + verify_split.py (55 unit + 1 slow)
+├── tests/                  # 14 tệp test_*.py + verify_split.py (55 unit + 1 slow)
 ├── requirements.txt
-└── RULES.md
+├── RULES.md
+└── README.md
 ```
 
-## Requirements & Installation
+---
 
-- **Môi trường:** Python 3.10+, PyTorch 2.0+ (CPU/CUDA), tối thiểu ~19 GB ổ đĩa cho COCO 2017 (`val2017` + `annotations` + `train2017`).
+## 3. Yêu cầu Môi trường (Prerequisites)
 
+| Công cụ / Tài nguyên | Phiên bản tối thiểu | Mục đích | Link tham khảo |
+| :--- | :---: | :--- | :--- |
+| Git | `>= 2.x` | Quản lý mã nguồn & đồng bộ `--git-sync` | https://git-scm.com/ |
+| Python | `>= 3.10` *(khuyến nghị 3.13)* | Chạy pipeline huấn luyện & đánh giá | https://www.python.org/ |
+| PyTorch + CUDA | `>= 2.0` (CUDA 11.8/12.x) | Huấn luyện & suy luận trên GPU (AMP FP16) | https://pytorch.org/ |
+| GPU & Ổ đĩa | VRAM `>= 6 GB`, Trống `>= 19 GB` | Chạy `batch_size=8` ($512^2$) & lưu COCO 2017 | — |
+
+---
+
+## 4. Hướng dẫn Cài đặt Môi trường & Dữ liệu
+
+> [!IMPORTANT]
+> Không commit thư mục `data/` hoặc `outputs/` (chứa dữ liệu lớn và checkpoint) lên Git. Các đường dẫn này đã được khai báo trong `.gitignore`.
+
+### 4.1. Cài đặt thư viện & thiết lập `PYTHONPATH`
 ```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-$env:PYTHONPATH="."   # PowerShell (Windows) | CMD: set PYTHONPATH=.
+$env:PYTHONPATH = "."   # PowerShell (Windows) | CMD: set PYTHONPATH=. | Bash: export PYTHONPATH=.
 ```
 
-## Usage
+### 4.2. Tải dữ liệu MS COCO 2017 & kiểm tra chia tập
+```powershell
+python -m src.data.download_data
+python -m tests.verify_split
+```
 
-```bash
-set PYTHONPATH=.
+---
 
-# Huấn luyện: smoke test / baseline 20 epochs GPU (batch 8, AMP FP16) / resume
-.venv\Scripts\python.exe -m src.train --epochs 1 --batch-size 2 --max-images 8
-.venv\Scripts\python.exe -u -m src.train --epochs 20 --batch-size 8 --device cuda --git-sync
-.venv\Scripts\python.exe -u -m src.train --epochs 20 --batch-size 8 --device cuda --resume outputs/checkpoints/last_epoch.pth --git-sync
+## 5. Hướng dẫn Khởi chạy Dự án (GPU Pipeline)
 
-# Đánh giá nội bộ (held-out 1k) & đánh giá chính thức (val2017 — đã khóa sau M8)
-python -m src.evaluate --dataset heldout --batch-size 8
-python -m src.evaluate --dataset val2017 --final
+Toàn bộ luồng huấn luyện, đánh giá và suy luận mặc định ưu tiên chạy trên **GPU (`--device cuda`)** với **AMP FP16**.
 
-# Demo 1 ảnh, trực quan hóa 15 mẫu & chạy ablation
-python -m src.demo --image data/coco/val2017/000000000139.jpg --checkpoint outputs/checkpoints/best_map.pth
+### 5.1. Smoke Test nhanh trên GPU
+Kiểm tra nhanh pipeline forward/backward, ghi log và lưu checkpoint trước khi huấn luyện dài:
+```powershell
+python -m src.train --epochs 1 --batch-size 2 --max-images 8 --device cuda
+```
+
+### 5.2. Huấn luyện đầy đủ trên GPU (20 Epochs, Batch 8, AMP FP16)
+```powershell
+# Chạy mới từ đầu và tự động đồng bộ tiến độ lên Git
+python -u -m src.train --epochs 20 --batch-size 8 --device cuda --git-sync
+
+# Tiếp tục huấn luyện (resume) từ checkpoint gần nhất
+python -u -m src.train --epochs 20 --batch-size 8 --device cuda --resume outputs/checkpoints/last_epoch.pth --git-sync
+```
+
+### 5.3. Đánh giá (Evaluation), Demo, Trực quan hóa & Ablation trên GPU
+```powershell
+# Đánh giá nội bộ trên tập val-heldout (1.000 ảnh)
+python -m src.evaluate --dataset heldout --checkpoint outputs/checkpoints/best_map.pth --batch-size 8 --device cuda
+
+# Đánh giá chính thức trên val2017 (5.000 ảnh — yêu cầu cờ --final, đã khóa sau M8)
+python -m src.evaluate --dataset val2017 --checkpoint outputs/checkpoints/best_map.pth --batch-size 8 --device cuda --final
+
+# Chạy suy luận demo trên 1 ảnh
+python -m src.demo --image data/coco/val2017/000000000139.jpg --checkpoint outputs/checkpoints/best_map.pth --device cuda
+
+# Trực quan hóa 15 mẫu dự đoán
 python -m src.visualize --predictions outputs/evaluation_results/predictions_heldout.json --num-samples 15
-python -m src.ablation --checkpoint outputs/checkpoints/best_map.pth --max-images 100
+
+# Chạy Ablation Study trên tập held-out
+python -m src.ablation --checkpoint outputs/checkpoints/best_map.pth --max-images 100 --device cuda
 ```
 
-## Testing
+---
 
-```bash
-set PYTHONPATH=.
-python -m pytest -m "not slow"   # 55 unit tests nhanh (55/55 passed)
-python -m pytest                 # Đầy đủ 56/56 tests (gồm 1 slow overfit test)
-```
-
-## Milestones Status (M0–M9)
+## 6. Kết quả Thực nghiệm & Trạng thái Mốc (M0–M9)
 
 | Mốc | Nội dung chính | Trạng thái |
-|:---|:---|:---|
+| :--- | :--- | :--- |
 | **M0–M1** | Split 14k/1k (`seed=42`), Category mapping 80 lớp, Letterbox $512^2$ ($\Delta < 1$ px) | ✅ Hoàn thành |
-| **M2–M3** | ResNet-50 (FrozenBN) + FPN + Decoupled Head; Assigner 3 ô + MultiTaskLoss (Overfit 98.21%) | ✅ Hoàn thành |
+| **M2–M3** | ResNet-50 (FrozenBN) + FPN + Decoupled Head; Assigner 3 ô + MultiTaskLoss (Overfit giảm 98.21% loss) | ✅ Hoàn thành |
 | **M4–M5** | Training Engine (`AdamW`, Cosine LR, resume, `--git-sync`); Decoder + Batched NMS + Pilot 100 ảnh | ✅ Hoàn thành |
-| **M6** | Baseline 14k (**20 epochs GPU**): `best_map.pth` Ep 08 (**3.2099**); Peak `mAP@.50 = 0.4036` (Ep 16) | ✅ Hoàn thành |
+| **M6** | Baseline 14k (**20 epochs GPU**): `best_map.pth` Ep 08 (`3.2099`); Peak `mAP@.50 = 0.4036` (Ep 16) | ✅ Hoàn thành |
 | **M7** | 3 bài Ablation Studies trên `val-heldout 1k` (CIoU, Focal Loss, FPN) | ✅ Hoàn thành |
 | **M8–M9** | Final Eval `val2017` (khóa `final_eval.lock`), Visualizer + 3 ca lỗi, CLI & 56/56 tests | ✅ Hoàn thành |
 
-## Checkpoint Status & Results
-
-### Trạng thái Checkpoint hiện tại (`outputs/checkpoints/`)
-- `best_map.pth`: Lưu tại **Epoch 08** (Val Loss tốt nhất: **3.2099**, `mAP@.50 = 0.3870`, `mAP@[.50:.95] = 0.2070`).
-- `epoch_01.pth` → `epoch_20.pth` & `last_epoch.pth`: Đầy đủ 20 checkpoints GPU hoàn chỉnh; Peak `AR@100 = 0.3695` tại **Epoch 13**, Peak `mAP@.50 = 0.4036` / `mAP@[.50:.95] = 0.2217` tại **Epoch 16**.
-
-### M3 — Overfit Test (10 ảnh, 40 bước, CPU)
-| Initial Loss | Final Loss | Mức giảm Loss | Recall @ IoU 0.9 |
-|:---:|:---:|:---:|:---:|
-| 58.9644 | 1.0534 | **98.21%** | **1.00** (10/10 boxes) |
-
-### M6 — Baseline Training (14k Train / 1k Val Held-out · 20 Epochs GPU RTX 3050 6GB)
+### Kết quả huấn luyện GPU (14k Train / 1k Val Held-out · RTX 3050 6GB)
 | Epoch | Backbone | Train Loss | Val Loss (1k) | `mAP@[.5:.95]` | `mAP@.50` | `AR@100` | Ghi chú |
-|:---:|:---|:---:|:---:|:---:|:---:|:---:|:---|
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | 01 | Frozen | 17.7735 | 9.7356 | 0.0007 | 0.0025 | 0.0031 | Warmup (`epoch_01.pth`) |
-| 03 | Frozen | 4.3034 | 4.1389 | 0.1082 | 0.2491 | 0.2457 | Cuối Freeze (`epoch_03.pth`) |
+| 03 | Frozen | 4.3034 | 4.1389 | 0.1082 | 0.2491 | 0.2457 | Cuối giai đoạn Freeze |
 | 08 | Unfrozen L2–4 | 2.4062 | **3.2099** | 0.2070 | 0.3870 | 0.3591 | **Best Val Loss (`best_map.pth`)** |
 | 13 | Unfrozen L2–4 | 1.7659 | 3.5907 | 0.2197 | 0.4009 | **0.3695** | **Peak AR@100** (`epoch_13.pth`) |
 | 16 | Unfrozen L2–4 | 1.5874 | 3.8241 | **0.2217** | **0.4036** | 0.3640 | **Peak mAP** (`epoch_16.pth`) |
 | 20 | Unfrozen L2–4 | **1.4798** | 3.9928 | 0.2187 | 0.3989 | 0.3629 | Final (`epoch_20.pth`, `last_epoch.pth`) |
 
-### M7 — Ablation Study (100 ảnh held-out) & M8 — Final Eval (`val2017`, đã khóa)
-- **M7 Ablation:** Full Pipeline (`425.08`) vs Smooth L1 (`422.35`, thiếu hình học 2D) vs BCE (`611.34`, tăng 43.8% loss total) vs Single-scale P5 (`25.14`, chỉ xét 256/5.376 ô P5). Xem biểu đồ tại `outputs/visualizations/metrics/m7_ablation_comparison.png`.
-- **M8 Final Eval (`outputs/final_eval.lock`):** 200 ảnh / 20.000 predictions — `mAP@[.50:.95] = 0.0`, `AP_large = 0.0001`, `AR@100 = 0.0004`, tốc độ **2.61 FPS (CPU)**.
+- **Giới hạn hiện tại**: Huấn luyện trên tập con 14k ảnh (~12% COCO) ở độ phân giải cố định $512 \times 512$ (`batch_size=8`, AMP FP16) để phù hợp VRAM 6 GB, nên các lớp ít mẫu bắt đầu chớm overfit phân loại sau Epoch 08–16.
 
-## Limitations
+---
 
-- Huấn luyện trên tập con **14k ảnh** (~12% COCO) nên các lớp ít mẫu chớm overfit phân loại sau Ep 08–16 (M8 đánh giá trước khi train GPU).
-- Chạy trên GPU **RTX 3050 6GB** (`batch_size=8` + AMP FP16) với độ phân giải cố định $512 \times 512$ để tối ưu VRAM 6 GB (trước đây thử nghiệm CPU-only ở `batch_size=4`).
+## 7. Kịch bản Kiểm thử Tiêu chuẩn (Testing Scenarios)
 
-## Docs
+```mermaid
+flowchart LR
+    A["1. Data & Split"] --> B["2. GPU Smoke Test"] --> C["3. Eval & Visualize"] --> D["4. Automated Tests"]
+```
 
-| Tệp | Nội dung |
-|:---|:---|
-| [docs/report.md](docs/report.md) / [docs/slides.html](docs/slides.html) | Báo cáo dự án & Slide thuyết trình 20 trang (biểu đồ + 3 ca lỗi) |
+### Kịch bản 1: Kiểm tra tính toàn vẹn dữ liệu & chống rò rỉ (`val-heldout`)
+- **Mục tiêu**: Đảm bảo tập train (14.000 ảnh) và `val-heldout` (1.000 ảnh) không giao nhau và đúng định dạng COCO.
+- **Lệnh thực thi**: `python -m tests.verify_split`
+
+### Kịch bản 2: Smoke test luồng huấn luyện GPU
+- **Mục tiêu**: Xác minh mô hình chạy end-to-end trên CUDA (`--device cuda`) với AMP FP16 không lỗi OOM hay NaN loss.
+- **Lệnh thực thi**: `python -m src.train --epochs 1 --batch-size 2 --max-images 8 --device cuda`
+
+### Kịch bản 3: Bộ kiểm thử tự động (Automated Tests)
+```powershell
+$env:PYTHONPATH = "."
+python -m pytest -m "not slow"   # 55 unit tests nhanh (55/55 passed)
+python -m pytest                 # Đầy đủ 56/56 tests (gồm 1 slow overfit test)
+```
+
+---
+
+## 8. Quy tắc Làm việc với Git & Đóng góp Dự án
+
+1. **Nhánh làm việc**: Tạo nhánh `feature/<tên>` hoặc `fix/<tên>` tách từ `main`.
+2. **Commit Message**: Tuân thủ chuẩn Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`).
+3. **Quy trình kiểm tra**: Chạy `python -m pytest -m "not slow"` pass trước khi commit hoặc mở Pull Request; tham khảo thêm [RULES.md](RULES.md).
+
+---
+
+## 9. Tài liệu Liên quan & Thông tin Nhóm Phát triển
+
+| Tài liệu | Nội dung |
+| :--- | :--- |
+| [docs/report.md](docs/report.md) / [docs/slides.html](docs/slides.html) | Báo cáo dự án & Slide thuyết trình 20 trang |
 | [docs/DEFINE_AND_DESIGN.md](docs/DEFINE_AND_DESIGN.md) | Tài liệu định nghĩa và thiết kế kỹ thuật gốc |
 | [docs/plan-progress-status.md](docs/plan-progress-status.md) / [docs/epoch-matrix.md](docs/epoch-matrix.md) | Tiến độ M0–M9, bảng 20 Epochs GPU & Ma trận 12 chỉ số COCO |
 | [docs/model.md](docs/model.md) / [docs/data.md](docs/data.md) | Chi tiết kiến trúc ResNet-50-FPN-Head và Pipeline dữ liệu COCO |
 | [docs/training.md](docs/training.md) / [docs/evaluation.md](docs/evaluation.md) | Quy trình huấn luyện, giải mã dự đoán và chuẩn đánh giá COCOeval |
 | [docs/demo.md](docs/demo.md) / [docs/audit-log.md](docs/audit-log.md) | Hướng dẫn Demo/Visualize và Nhật ký kiểm toán `val2017` |
 | [docs/ai-usage.md](docs/ai-usage.md) | Nhật ký minh bạch sử dụng AI theo từng milestone |
+
+- **Môn học / Dự án**: Deep Learning Coursework — Nhóm 1
+- **Repository**: https://github.com/khanhlinh616/DL_N1_cw.git
+- **Bản quyền**: © 2026 Nhóm 1 (`DL_N1_cw`).
